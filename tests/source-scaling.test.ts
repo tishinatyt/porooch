@@ -46,7 +46,7 @@ test('100+ sources use batched facts before optional geocoding and produce an en
   const db = { from: () => { const q: any = { select: () => q, eq: () => q, order: () => q, range: async (first: number, last: number) => ({ data: sources.slice(first, last + 1), error: null }) }; return q }, rpc: async (name: string, args: any) => {
     calls.push(name)
     if (name === 'poruch_ingest_claim') return { data: 'token', error: null }
-    if (name === 'poruch_ingest_batch') { writes.push(args); return { data: args.p_items.map(item => ({ result: 'inserted', external_id: item.external_id })), error: null } }
+    if (name === 'poruch_ingest_prepare_publication') return { data: {total:100,affected:0,blocked:false},error:null }; if (name === 'poruch_ingest_batch') { writes.push(args); return { data: args.p_items.map(item => ({ result: 'inserted', external_id: item.external_id })), error: null } }
     return { data: null, error: null }
   } }
   let lookups = 0
@@ -62,7 +62,7 @@ test('100+ sources use batched facts before optional geocoding and produce an en
 test('timed-out and failed sources do not block later sources or leave background inserts', async () => {
   registerAdapter('timeout-fixture', async source => { if (source.id === 'slow') await new Promise(resolve => setTimeout(resolve, 40)); if (source.id === 'bad') throw Error('failed'); return [{ title: 'Концерт', place: 'Зала', starts_at: '2099-01-01T18:00Z', external_id: source.id, dedup_hash: source.id, latitude: 50, longitude: 30 }] })
   const sources = ['slow','bad','ok'].map(id => ({ id, type: 'timeout-fixture' })), saved: string[] = []
-  const db = { from: () => { const q: any = { select: () => q, eq: () => q, order: () => q, range: async () => ({ data: sources, error: null }) }; return q }, rpc: async (name: string, args: any) => { if (name === 'poruch_ingest_claim') return { data: 'token', error: null }; if (name === 'poruch_ingest_batch') { saved.push(args.p_source); return { data: [{ result: 'inserted' }], error: null } } return { data: null, error: null } } }
+  const db = { from: () => { const q: any = { select: () => q, eq: () => q, order: () => q, range: async () => ({ data: sources, error: null }) }; return q }, rpc: async (name: string, args: any) => { if (name === 'poruch_ingest_claim') return { data: 'token', error: null }; if (name === 'poruch_ingest_prepare_publication') return { data: {total:100,affected:0,blocked:false},error:null }; if (name === 'poruch_ingest_batch') { saved.push(args.p_source); return { data: [{ result: 'inserted' }], error: null } } return { data: null, error: null } } }
   const original = console.log; console.log = () => {}
   try { const summary = await runIngest(db, undefined, { sourceTimeoutMs: 10 }); await new Promise(resolve => setTimeout(resolve, 50)); assert.equal(summary.failed, 2); assert.deepEqual(saved, ['ok']) } finally { console.log = original }
 })

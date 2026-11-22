@@ -5,7 +5,7 @@ export function groupEventSessions(events: PublicEventData[], now = Date.now()):
   const groups = new Map<string, PublicEventData[]>(), native: PublicEventData[] = []
   for (const event of events.flatMap(event => event.external?.sessions ?? [event])) {
     if (!event.external) { native.push(event); continue }
-    if (!(Date.parse(event.event_datetime) > now) || ['EventCancelled','EventPostponed'].includes(event.external.status ?? '')) continue
+    if (!(Date.parse(event.event_datetime) > now)) continue
     const venue = event.external.venueName || event.external.venueAddress || event.address_text
     const key = venue ? JSON.stringify([keyPart(event.title),keyPart(venue),keyPart(event.external.city ?? '')]) : event.id
     const rows = groups.get(key) ?? []; rows.push(event); groups.set(key,rows)

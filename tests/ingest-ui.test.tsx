@@ -64,12 +64,15 @@ test('session badge opens every date with its own ticket link; map popup contain
 
 test('published admin filters, selected version checks, permanent hide confirmation and category actions across every page',async()=>{
   const root=createRoot(container),original=pending
-  pending=[{...original[0],updated_at:'2026-11-17T12:00:00Z',category:'music',source_id:'source-one'}, {...original[0],id:'event-two',title:'Інша вистава',updated_at:'2026-11-17T12:01:00Z',category:'music',source_id:'source-one'}] as any
+  pending=[{...original[0],updated_at:'2026-11-17T12:00:00Z',category:'music',source_id:'source-one',needs_review:true,review_changes:['starts_at']}, {...original[0],id:'event-two',title:'Інша вистава',updated_at:'2026-11-17T12:01:00Z',category:'music',source_id:'source-one'}] as any
   calls.length=0;const confirmations:string[]=[];dom.window.confirm=message=>{confirmations.push(message);return true}
   rpcResponse=async()=>({data:{processed:1,skipped:1,done:true},error:null})
   try {
     await act(async()=>root.render(<PublishedEvents/>))
     assert.deepEqual(calls.find(call=>call.name==='list:ingested_events')!.args,[['status','approved']])
+    assert.match(container.textContent!,/Потребує перевірки: дата \/ час/)
+    await act(async()=>{const input=container.querySelector<HTMLSelectElement>('select[aria-label="Потребує перевірки"]')!;input.value='true';input.dispatchEvent(new Event('change',{bubbles:true}))})
+    assert.ok(calls.filter(call=>call.name==='list:ingested_events').at(-1)!.args.some(([key,value]:any[])=>key==='needs_review'&&value===true))
     for(const [label,value] of [['Місто','Чернігів'],['Джерело','source-one'],['Категорія події','music']]) await act(async()=>{const input=container.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}))})
     await act(async()=>{const input=container.querySelector<HTMLInputElement>('input[aria-label="Пошук за назвою"]')!;Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value')!.set!.call(input,'Show_');input.dispatchEvent(new Event('input',{bubbles:true}))})
     assert.ok(calls.filter(call=>call.name==='list:ingested_events').at(-1)!.args.some(([key,value]:string[])=>key==='title'&&value==='%Show\\_%'))
@@ -87,6 +90,8 @@ test('published admin filters, selected version checks, permanent hide confirmat
     await click('Змінити категорію за фільтром (2)')
     assert.equal(batch,2)
     assert.match(container.textContent!,/Оброблено: 2. Пропущено: 0/)
+    rpcResponse=async(_name,args)=>{assert.equal(args.p_action,'reviewed');assert.equal(args.p_needs_review,true);return {data:{processed:1,skipped:0,done:true},error:null}}
+    await click('Перевірено')
   } finally {pending=original;rpcResponse=async()=>({data:{processed:1,skipped:0,done:true},error:null});await act(async()=>root.unmount())}
 })
 

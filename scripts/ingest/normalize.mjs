@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { JSDOM } from 'jsdom'
 import { normalizeEventTitle } from '../../src/lib/eventTitle.ts'
 import { findCity } from '../../src/lib/cities.ts'
+import { materialEventFields } from '../../src/lib/ingestPublication.ts'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 export const normalizedKey = value => normalizeEventTitle(String(value ?? '')).normalize('NFKC').toLocaleLowerCase('uk-UA').replace(/[^\p{L}\p{N}]/gu, '')
@@ -90,6 +91,7 @@ export function parseSchemaEvents(html, source, stats = {}) {
     if (!stableId) event.external_id = hash([source_url, normalizedKey(title), normalizedKey(city)].join('|'))
     event.dedup_hash = dedupHash(event)
     event.fingerprint = hash(JSON.stringify(event))
+    event.material_fields = materialEventFields(event)
     event.raw_data = { schema_types: types, name: title, startDate: string(node.startDate), endDate: string(node.endDate), previousStartDate: string(node.previousStartDate), eventStatus: event_status, description, location: { name: place, address: addressText, city, latitude: event.latitude, longitude: event.longitude }, offers: { price_from, currency }, url: source_url, image: cover_url }
     if (!keys.has(event.external_id)) { keys.add(event.external_id); events.push(event) }
   }

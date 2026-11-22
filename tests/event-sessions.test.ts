@@ -52,7 +52,7 @@ test('repeat collection honors a permanent-hide result even after source facts c
     from:(table:string)=>{assert.equal(table,'event_sources');const q:any={select:()=>q,eq:()=>q,order:()=>q,range:async()=>({data:[{id:'source',type:'hidden-fixture',auto_publish:true}],error:null})};return q},
     rpc:async(name:string,args:any)=>{
       if(name==='poruch_ingest_claim')return {data:'token',error:null}
-      if(name==='poruch_ingest_batch'){observations.push(args.p_items[0]);return {data:[{external_id:'same-source-id',result:'hidden'}],error:null}}
+      if(name==='poruch_ingest_prepare_publication')return {data:{total:100,affected:0,blocked:false},error:null}; if(name==='poruch_ingest_batch'){observations.push(args.p_items[0]);return {data:[{external_id:'same-source-id',result:'hidden'}],error:null}}
       return {data:null,error:null}
     },
   }

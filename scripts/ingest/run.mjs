@@ -5,11 +5,12 @@ import { createVenueGeocoder } from './geocode.mjs'
 import { fillEventCoordinates, runBackfill } from './backfill.mjs'
 import { abortable } from './timeouts.mjs'
 import { canAutoPublish } from '../../src/lib/autoPublish.ts'
+import { publicationGuard } from '../../src/lib/ingestPublication.ts'
 
 export async function runIngest(db, crawler = createCrawler(), { geocode = createVenueGeocoder({ db }), sourceTimeoutMs = 45000, runBudgetMs = 150 * 60000, now = Date.now } = {}) {
   const checked = async (query, signal) => { if (signal && typeof query.abortSignal === 'function') query = query.abortSignal(signal); const result = await abortable(query, signal); if (result.error) throw new Error(result.error.code === 'PGRST202' ? 'scaling_migration_required' : 'database_operation_failed'); return result.data }
   const started = now(), candidates = new Map()
-  const summary = { sources: 0, processed: 0, skipped: 0, events: 0, changed: 0, failed: 0, geocoded: 0, deferred: false }
+  const summary = { sources: 0, processed: 0, skipped: 0, events: 0, changed: 0, failed: 0, geocoded: 0, deferred: false, warnings: [] }
   await checked(db.rpc('poruch_ingest_expire'))
   let offset = 0
   while (true) {
@@ -29,6 +30,14 @@ export async function runIngest(db, crawler = createCrawler(), { geocode = creat
         if (!adapter) throw new Error('adapter_not_implemented')
         const events = await abortable(adapter(source, { get: (url, fetchPage = true) => crawler.get(url, fetchPage, { signal: controller.signal }) }), controller.signal)
         controller.signal.throwIfAborted(); found = events.length; summary.events += found
+        let plan
+        try { plan = await checked(db.rpc('poruch_ingest_prepare_publication', { p_source: source.id, p_token: token, p_items: events.map(event=>({...event,auto_publish_eligible:canAutoPublish(event,source.auto_publish===true,false,now())})) }),controller.signal) }
+        catch(error) { if(error.message==='scaling_migration_required') throw Error('publication_migration_required'); throw error }
+        if (!plan || typeof plan.blocked!=='boolean') throw Error('publication_migration_required')
+        if (plan.blocked || publicationGuard(plan.affected,plan.total)) {
+          outcome=`warning_publication_guard_${plan.affected}_of_${plan.total}`
+          summary.warnings.push({ source:source.id,affected:plan.affected,total:plan.total,mode:'collect' })
+        }
         for (let index = 0; index < events.length; index += 100) {
           controller.signal.throwIfAborted()
           const batch = events.slice(index, index + 100).map(event => ({ ...event, auto_publish_eligible: canAutoPublish(event, source.auto_publish === true, false, now()) }))
@@ -39,7 +48,7 @@ export async function runIngest(db, crawler = createCrawler(), { geocode = creat
           for (const event of batch) if (!hidden.has(event.external_id) && (event.latitude == null || event.longitude == null) && !candidates.has(event.dedup_hash)) candidates.set(event.dedup_hash, { ...event, source_id: source.id })
         }
       } catch (error) {
-        outcome = controller.signal.aborted ? 'source_timeout' : ['scaling_migration_required','adapter_not_implemented', 'robots_disallow', 'robots_unavailable', 'request_timeout', 'response_too_large', 'redirect_limit', 'unsafe_url', 'unsafe_address', 'database_operation_failed'].includes(error.message) || /^http_\d{3}$/.test(error.message) ? error.message : 'source_failed'
+        outcome = controller.signal.aborted ? 'source_timeout' : ['publication_migration_required','scaling_migration_required','adapter_not_implemented', 'robots_disallow', 'robots_unavailable', 'request_timeout', 'response_too_large', 'redirect_limit', 'unsafe_url', 'unsafe_address', 'database_operation_failed'].includes(error.message) || /^http_\d{3}$/.test(error.message) ? error.message : 'source_failed'
         summary.failed++
       } finally {
         clearTimeout(timer); summary.changed += changed
@@ -61,6 +70,8 @@ export async function runIngest(db, crawler = createCrawler(), { geocode = creat
     try { if (await fillEventCoordinates(db, row, await geocode(row))) summary.geocoded++ } catch { summary.failed++ }
   }
   await checked(db.rpc('poruch_ingest_expire'))
+  const warnings = await checked(db.rpc('poruch_ingest_publication_warnings',{p_since:new Date(started).toISOString()}))
+  for (const warning of Array.isArray(warnings)?warnings:[]) if (!summary.warnings.some(row=>row.source===warning.source&&row.mode===warning.mode)) summary.warnings.push(warning)
   console.log(JSON.stringify({ summary, elapsed_ms: now() - started }))
   return summary
 }
