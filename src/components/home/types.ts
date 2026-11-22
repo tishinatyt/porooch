@@ -41,7 +41,7 @@ export interface PersonalEventData extends VideoFields {
 }
 
 export interface PublicEventData extends VideoFields {
-  external?: { sourceName: string; url: string; priceFrom: number | null; currency: string | null; status?: string; venueName?: string; venueAddress?: string; city?: string; sessions?: PublicEventData[] }
+  external?: { sourceName: string; url: string; priceFrom: number | null; currency: string | null; status?: string; endsAt?: string | null; venueName?: string; venueAddress?: string; city?: string; sessions?: PublicEventData[] }
   id: string
   title: string
   category: string

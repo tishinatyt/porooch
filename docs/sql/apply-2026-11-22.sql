@@ -2,6 +2,26 @@
 -- Idempotent: definitions are replaceable and the trigger is dropped before recreation.
 begin;
 
+create or replace function public.event_effective_end(p_starts_at timestamptz,p_ends_at timestamptz)
+returns timestamptz language sql stable set search_path='' as $fn$
+ select case when p_ends_at is not null then p_ends_at
+  when p_starts_at is null then null
+  else (((p_starts_at at time zone 'Europe/Kyiv')::date+time '23:59:59') at time zone 'Europe/Kyiv') end;
+$fn$;
+create or replace function poruch_private.ingest_apply_effective_end() returns trigger
+language plpgsql security definer set search_path='' as $fn$
+begin
+ if new.status='expired' and public.event_effective_end(new.starts_at,new.ends_at)>clock_timestamp()
+    and (TG_OP='INSERT' or old.status in ('expired','approved')) then
+  if TG_OP='UPDATE' and (old.status='approved' or old.ever_approved_at is not null) then new.status:='approved';
+  else new.status:='pending'; end if;
+ end if;
+ return new;
+end $fn$;
+drop trigger if exists poruch_ingest_effective_end on public.ingested_events;
+create trigger poruch_ingest_effective_end before insert or update on public.ingested_events for each row execute function poruch_private.ingest_apply_effective_end();
+revoke all on function poruch_private.ingest_apply_effective_end() from public,anon,authenticated,service_role;
+
 -- Manual, repeatable. Apply AFTER published-events.sql. No historical approvals are inferred.
 alter table public.ingested_events add column if not exists needs_review boolean not null default false;
 alter table public.ingested_events add column if not exists review_requested_at timestamptz;
@@ -140,7 +160,7 @@ language plpgsql security definer set search_path='' as $fn$
 declare v_source record;v_service boolean:=coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role','')='service_role';
 begin
  perform pg_catalog.pg_advisory_xact_lock(1760916000);
- for v_source in select e.source_id,count(*) as total,count(*) filter(where (e.status='pending' and e.starts_at<=now()) or (e.status='approved' and coalesce(e.ends_at,e.starts_at)<=now())) as affected
+ for v_source in select e.source_id,count(*) as total,count(*) filter(where public.event_effective_end(e.starts_at,e.ends_at)<=now()) as affected
   from public.ingested_events e where e.status in ('pending','approved') group by e.source_id loop
   if v_service and v_source.affected::bigint*5>v_source.total then
    insert into poruch_private.ingest_publication_runs(source_id,run_token,mode,total,affected,blocked) values(v_source.source_id,gen_random_uuid(),'expire',v_source.total,v_source.affected,true);
@@ -148,8 +168,8 @@ begin
   else
    -- Expiry has its own checked context, distinct from incoming source updates.
    perform set_config('poruch.expiring','true',true);
-   update public.ingested_events as e set status='expired',updated_at=now() where e.source_id=v_source.source_id and
-    ((e.status='pending' and e.starts_at<=now()) or (e.status='approved' and coalesce(e.ends_at,e.starts_at)<=now()));
+   update public.ingested_events as e set status='expired',updated_at=now() where e.source_id=v_source.source_id and e.status in ('pending','approved')
+    and public.event_effective_end(e.starts_at,e.ends_at)<=now();
    perform set_config('poruch.expiring','',true);
   end if;
  end loop;
@@ -178,7 +198,7 @@ begin
    case when coalesce((to_jsonb(s)->>'use_source_images')::boolean,false) then e.cover_url else null end as cover_url,e.description,
    s.name as source_name,s.partner_params,coalesce((to_jsonb(s)->>'use_source_images')::boolean,false) as use_source_images
   from public.ingested_events e join public.event_sources s on s.id=e.source_id
-  where e.status='approved' and coalesce(e.ends_at,e.starts_at)>now() and lower(e.city)=lower(btrim(p_city))
+  where e.status='approved' and public.event_effective_end(e.starts_at,e.ends_at)>now() and lower(e.city)=lower(btrim(p_city))
    and (p_category='all' or e.category=p_category) and (coalesce(p_search,'')='' or position(lower(p_search) in lower(e.title||' '||e.place||' '||e.address))>0)
   order by e.starts_at,e.id offset p_offset limit p_limit
  ) v),'[]'::jsonb);
@@ -262,7 +282,7 @@ language sql stable security definer set search_path='' as $fn$
   ), active as (
     select e.city,avg(e.latitude) filter (where e.longitude is not null) as latitude,avg(e.longitude) filter (where e.latitude is not null) as longitude
     from public.ingested_events e join public.event_sources s on s.id=e.source_id
-    where s.enabled and e.status='approved' and coalesce(e.ends_at,e.starts_at)>now()
+    where s.enabled and e.status='approved' and public.event_effective_end(e.starts_at,e.ends_at)>now()
     group by e.city
   ) select coalesce(jsonb_agg(jsonb_build_object('name',a.city,'latitude',coalesce(k.latitude,a.latitude),'longitude',coalesce(k.longitude,a.longitude)) order by a.city),'[]'::jsonb)
   from active a left join known k on lower(k.name)=lower(a.city);
@@ -355,6 +375,8 @@ from (values
  ('function poruch_private.ingest_item_core(uuid,uuid,jsonb)', to_regprocedure('poruch_private.ingest_item_core(uuid,uuid,jsonb)') is not null),
  ('function poruch_private.ingest_prepare_publication(uuid,uuid,jsonb)', to_regprocedure('poruch_private.ingest_prepare_publication(uuid,uuid,jsonb)') is not null),
  ('function public.poruch_ingest_prepare_publication(uuid,uuid,jsonb)', to_regprocedure('public.poruch_ingest_prepare_publication(uuid,uuid,jsonb)') is not null),
+ ('function public.event_effective_end(timestamptz,timestamptz)', to_regprocedure('public.event_effective_end(timestamp with time zone,timestamp with time zone)') is not null),
+ ('trigger poruch_ingest_effective_end', exists(select 1 from pg_trigger where tgrelid=to_regclass('public.ingested_events') and tgname='poruch_ingest_effective_end' and not tgisinternal)),
  ('function poruch_private.ingest_expire()', to_regprocedure('poruch_private.ingest_expire()') is not null),
  ('function poruch_private.ingest_feed(text,text,text,integer,integer)', to_regprocedure('poruch_private.ingest_feed(text,text,text,integer,integer)') is not null),
  ('function poruch_private.published_batch(text,text,uuid[],jsonb,text,uuid,text,text,uuid,timestamptz,boolean)', to_regprocedure('poruch_private.published_batch(text,text,uuid[],jsonb,text,uuid,text,text,uuid,timestamptz,boolean)') is not null),

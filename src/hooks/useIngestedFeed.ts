@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { asExternalEvent, type IngestedRow } from '@/lib/ingestedEvents'
 import type { PublicEventData } from '@/components/home/types'
 import { groupEventSessions } from '@/lib/eventSessions'
+import { effectiveEventEndMs } from '@/lib/eventEffectiveEnd'
 
 export function useIngestedFeed(city: string, category: string, search: string, desired: number) {
   const key = JSON.stringify([city, category, search]), generation = useRef(0)
@@ -32,7 +33,7 @@ export function useIngestedFeed(city: string, category: string, search: string, 
   }, [key, city, category, search, revision])
   const grouped=groupEventSessions(snapshot.key === key ? snapshot.rows : [],now)
   useEffect(()=>{
-    const next=snapshot.rows.map(row=>Date.parse(row.event_datetime)).filter(time=>time>now).sort((a,b)=>a-b)[0]
+    const next=snapshot.rows.map(row=>effectiveEventEndMs(row.event_datetime,row.external?.endsAt)).filter(time=>time>now).sort((a,b)=>a-b)[0]
     const refresh=()=>setNow(Date.now())
     const timer=next ? setTimeout(refresh,Math.min(2147483647,Math.max(1,next-Date.now()+10))) : null
     window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)
