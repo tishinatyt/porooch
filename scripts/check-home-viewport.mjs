@@ -33,7 +33,7 @@ try {
       const loggedIn = sessionStorage.getItem('qa:auth') === 'yes';
       const user = loggedIn ? {id:'qa-user',user_metadata:{}} : null;
       return {session: loggedIn ? {user} : null, supaUser:user, loading:false,
-        profile:loggedIn ? {id:'qa-user',name:'QA',city:'Київ',avatar_url:'/favicon.svg',interests:['Кава','Кіно']} : null,
+        profile:loggedIn ? {id:'qa-user',name:'QA',city:'Київ',avatar_url:'/icons/favicon-v2.png',interests:['Кава','Кіно']} : null,
         signInWithGoogle:async()=>{}, signInAnonymously:async()=>({id:'qa-user'}), refreshProfile:async()=>{}}
     }`
   const dataModule = `const result={data:[],error:null}; function chain(){const q={then:(resolve)=>Promise.resolve(result).then(resolve)};for(const k of ['select','eq','neq','in','or','order','limit','on','subscribe','maybeSingle'])q[k]=()=>q;return q}
