@@ -36,12 +36,12 @@ export default defineConfig(() => {
       injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/*.svg', 'icons/*.png'],
       manifest: {
-        name: 'Poruch',
+        name: 'Poruch — події поруч',
         short_name: 'Poruch',
         description: 'Події та люди поруч',
         lang: 'uk',
-        theme_color: '#6846FF',
-        background_color: '#F7F7FA',
+        theme_color: '#0F4C4C',
+        background_color: '#0F4C4C',
         display: 'standalone',
         orientation: 'portrait',
         scope: base,
@@ -49,14 +49,14 @@ export default defineConfig(() => {
         id: base,
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
-        globIgnores: ['demo-avatars/**'],
+        globPatterns: ['index.html', '**/*.{js,css,woff,woff2,ttf,otf}'],
         importScripts: [runtimeFile],
-        navigateFallback: null,
+        navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,

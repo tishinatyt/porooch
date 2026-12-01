@@ -14,33 +14,22 @@ test('PWA reloads only for a new worker version, never initial installation, rep
   assert.equal(shouldReload('a', 'b', 'older', 'b'), false, 'history guard wins when a full sessionStorage still returns an older value')
 })
 
-test('worker fetches fresh versioned HTML on every navigation, uses offline fallback, and does not cache SW/API documents', async () => {
-  const handlers = new Map<string, any>(), stored = new Map<string, Response>(), calls: any[] = []
-  let offline = false, body = 'version a'
+test('custom worker runtime reports its build version and leaves caching and navigation to Workbox', async () => {
+  const handlers = new Map<string, any>()
   const code = fs.readFileSync('pwa/runtime.js', 'utf8').replaceAll('__PORUCH_BUILD_ID__', 'test-b')
   vm.runInNewContext(code, {
-    URL, Response,
     self: { registration: { scope: 'https://example.test/app/' }, addEventListener: (event: string, callback: any) => handlers.set(event, callback) },
-    fetch: async (url: URL, options: any) => { calls.push({ url: String(url), options }); if (offline) throw Error('offline'); return new Response(body, { headers: { 'Content-Type': 'text/html' } }) },
-    caches: { open: async () => ({ put: async (url: URL, response: Response) => stored.set(String(url), response), match: async (url: URL) => stored.get(String(url))?.clone() }) },
   })
-  let installation!: Promise<any>
-  handlers.get('install')({ waitUntil: (promise: Promise<any>) => { installation = promise } }); await installation
-  assert.equal(calls[0].url, 'https://example.test/app/index.html?__poruch_build=test-b')
-  assert.equal(calls[0].options.cache, 'no-store')
-  async function navigate() {
-    let response!: Promise<Response>
-    handlers.get('fetch')({ request: { mode: 'navigate', method: 'GET', url: 'https://example.test/app/event/123' }, respondWith: (promise: Promise<Response>) => { response = promise } })
-    return (await response).text()
-  }
-  body = 'version b'; assert.equal(await navigate(), 'version b')
-  offline = true; assert.equal(await navigate(), 'version b')
-  let intercepted = false
-  for (const path of ['sw.js', 'version.json', 'photo.jpg']) handlers.get('fetch')({ request: { mode: 'navigate', method: 'GET', url: `https://example.test/app/${path}` }, respondWith: () => { intercepted = true } })
-  assert.equal(intercepted, false)
+  assert.equal(handlers.has('fetch'), false, 'custom runtime must not cache API or data requests')
+  assert.equal(handlers.has('install'), false, 'Workbox owns app shell installation and precache')
   let answer: unknown
   handlers.get('message')({ data: { type: 'PORUCH_GET_VERSION' }, ports: [{ postMessage: (value: any) => { answer = value.version } }] })
   assert.equal(answer, 'test-b')
+  const config = fs.readFileSync('vite.config.ts', 'utf8')
+  assert.match(config, /registerType: 'autoUpdate'/)
+  assert.match(config, /navigateFallback: 'index\.html'/)
+  assert.match(config, /globPatterns: \['index\.html', '\*\*\/\*\.\{js,css,woff,woff2,ttf,otf\}'\]/)
+  assert.doesNotMatch(config, /supabase-cache|supabase\.co.*cache/)
 })
 
 test('image consent SQL copies match and the public projection defaults to no source image', () => {

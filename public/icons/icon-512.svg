@@ -1,4 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#6846FF"/>
-  <text x="256" y="347" fill="white" font-family="Arial, sans-serif" font-size="280" font-weight="700" text-anchor="middle">p</text>
+  <rect width="512" height="512" fill="#0F4C4C"/>
+  <path fill="#fff" fill-rule="evenodd" d="M163 115h59v35c21-27 51-41 91-41 75 0 125 56 125 136s-53 136-131 136c-35 0-62-11-84-35v104h-60V115zm131 322c45 0 72-32 72-77s-27-77-72-77-72 32-72 77 27 77 72 77z"/>
 </svg>

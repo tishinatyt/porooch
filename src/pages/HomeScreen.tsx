@@ -17,6 +17,7 @@ import { getCityDemoEvents } from '@/components/home/demoEvents'
 import { demoEventsEnabled } from '@/lib/demoEventsConfig'
 import { useMyEventsContext } from '@/contexts/MyEventsContext'
 import { eventCategoryLabel } from '@/components/home/eventLabels'
+import { HomeInstallBanner } from '@/components/PwaInstall'
 
 const DiscoveryMap = lazy(() => import('@/components/home/DiscoveryMap'))
 
@@ -384,6 +385,7 @@ export default function HomeScreen() {
         onRadiusChange={(value) => { setRadiusKm(value); setPublicPage(1) }}
         radiusOptions={RADIUS_OPTIONS}
       />
+      <HomeInstallBanner />
 
       <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:py-4 xl:px-4">
         <div className="home-toolbar">

@@ -8,6 +8,7 @@ import { InterestChips } from '@/components/profile/ProfileComponents'
 import { ProfilePhotoGallery, ProfilePhotoGalleryEditor } from '@/components/profile/ProfilePhotoGallery'
 import { removeProfilePhoto } from '@/lib/profilePhotos'
 import { CitySelect } from '@/components/profile/CitySelect'
+import { PwaInstallButton } from '@/components/PwaInstall'
 
 const ACCEPTED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
@@ -113,6 +114,7 @@ export default function Profile() {
       <TopBar title="Профіль" />
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-brand-border bg-white/95 px-4 backdrop-blur-xl lg:hidden"><h1 className="text-base font-extrabold">Профіль</h1>{!editing && <button type="button" onClick={() => setEditing(true)} className="h-9 rounded-xl px-3 text-sm font-bold text-brand-accent">Редагувати</button>}</header>
       <div className="mx-auto max-w-[960px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <div className="mb-4 max-w-xs"><PwaInstallButton /></div>
         <section className="rounded-2xl border border-brand-accent/10 bg-gradient-to-br from-white to-brand-accent-soft/55 p-5 sm:p-6">
           <div className="flex flex-col items-center text-center sm:flex-row sm:text-left">
             <div className="relative">
