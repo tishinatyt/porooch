@@ -15,6 +15,8 @@ export default function HomeCarousel({ id, label, children, className = '', show
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollUp, setCanScrollUp] = useState(false)
   const [canScrollDown, setCanScrollDown] = useState(false)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
   const requestedCountRef = useRef(-1)
 
   useLayoutEffect(() => {
@@ -56,6 +58,9 @@ export default function HomeCarousel({ id, label, children, className = '', show
     if (!element) return
     setCanScrollUp(element.scrollTop > 1)
     setCanScrollDown(element.scrollTop + element.clientHeight < element.scrollHeight - 1)
+    // Mobile/tablet rail scrolls horizontally: show where the next cards are.
+    setCanScrollLeft(element.scrollLeft > 8)
+    setCanScrollRight(element.scrollLeft + element.clientWidth < element.scrollWidth - 8)
   }, [])
 
   useEffect(() => {
@@ -83,6 +88,15 @@ export default function HomeCarousel({ id, label, children, className = '', show
     element.scrollBy({ top: direction * distance, behavior: 'smooth' })
   }
 
+  const scrollOneCardSideways = (direction: -1 | 1) => {
+    const element = scrollRef.current
+    if (!element) return
+    const firstCard = element.querySelector<HTMLElement>('[role="listitem"]')
+    const gap = Number.parseFloat(getComputedStyle(element).columnGap) || 0
+    const distance = firstCard ? firstCard.getBoundingClientRect().width + gap : element.clientWidth * 0.85
+    element.scrollBy({ left: direction * distance, behavior: 'smooth' })
+  }
+
   return (
     <div className="relative min-w-0 max-w-full lg:min-h-0 lg:flex-1">
       <div
@@ -97,6 +111,9 @@ export default function HomeCarousel({ id, label, children, className = '', show
       >
         {children}
       </div>
+      {showScrollControls && canScrollRight && <div aria-hidden="true" data-scroll-hint="right" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[var(--carousel-fade,#ECE9F4)] to-transparent lg:hidden" />}
+      {showScrollControls && canScrollRight && <button type="button" onClick={() => scrollOneCardSideways(1)} aria-label={`Гортати ${label} далі`} className="carousel-hint-next absolute right-1.5 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-white/95 text-brand-accent shadow-[0_6px_18px_rgba(62,44,105,0.22)] transition active:scale-95 lg:hidden"><Icon name="chevron" className="h-5 w-5" /></button>}
+      {showScrollControls && canScrollLeft && <button type="button" onClick={() => scrollOneCardSideways(-1)} aria-label={`Гортати ${label} назад`} className="absolute left-1 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-white/80 text-brand-ink-soft shadow-[0_6px_18px_rgba(62,44,105,0.18)] transition active:scale-95 lg:hidden"><Icon name="chevron" className="h-5 w-5 rotate-180" /></button>}
       {showScrollControls && <div className="pointer-events-none absolute right-2 top-1/2 z-10 hidden -translate-y-1/2 gap-1.5 lg:grid">
         <button type="button" onClick={() => scrollOneCard(-1)} disabled={!canScrollUp} aria-label={`Прокрутити ${label} вгору`} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft opacity-70 shadow-sm transition hover:bg-white hover:opacity-100 disabled:pointer-events-none disabled:opacity-25"><Icon name="chevron" className="h-4 w-4 -rotate-90" /></button>
         <button type="button" onClick={() => scrollOneCard(1)} disabled={!canScrollDown} aria-label={`Прокрутити ${label} вниз`} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft opacity-70 shadow-sm transition hover:bg-white hover:opacity-100 disabled:pointer-events-none disabled:opacity-25"><Icon name="chevron" className="h-4 w-4 rotate-90" /></button>

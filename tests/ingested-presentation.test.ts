@@ -70,3 +70,12 @@ test('map groups co-located events into one venue, keeps native markers distinct
   assert.equal(groupMapVenues([one, { ...two, location_lat: 50.4501, location_lng: 30.5201 }]).length, 1, 'same venue remains grouped when provider coordinates differ slightly')
   assert.equal(groupMapVenues([one, { ...native, location_lat: one.location_lat }])[0].kind, 'mixed')
 })
+
+test('additional dates use Ukrainian plural forms', async () => {
+  const { moreDatesLabel } = await import('../src/lib/ingestedPresentation.ts')
+  assert.equal(moreDatesLabel(1), 'ще 1 дата')
+  assert.equal(moreDatesLabel(3), 'ще 3 дати')
+  assert.equal(moreDatesLabel(5), 'ще 5 дат')
+  assert.equal(moreDatesLabel(11), 'ще 11 дат')
+  assert.equal(moreDatesLabel(22), 'ще 22 дати')
+})

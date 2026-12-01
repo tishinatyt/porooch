@@ -26,6 +26,7 @@ mock.module('../src/lib/supabase.ts', { namedExports: { supabase: {
   },
 } } })
 const { createRoot } = await import('react-dom/client')
+const { MemoryRouter, Routes, Route, useLocation } = await import('react-router-dom')
 const { AdminIngest } = await import('../src/components/admin/AdminIngest.tsx')
 const { default: PublishedEvents } = await import('../src/components/admin/PublishedEvents.tsx')
 const { default: SourceListImport } = await import('../src/components/admin/SourceListImport.tsx')
@@ -40,26 +41,23 @@ const external = { id: 'external', title: 'Концерт', starts_at: '2099-01-
 async function click(text: string) { await act(async () => { const button = [...container.querySelectorAll('button')].find(item => item.textContent === text); assert.ok(button, text); button.click() }) }
 after(() => dom.window.close())
 
-test('session badge opens every date with its own ticket link; map popup contains the same complete list',async()=>{
+const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+function LocationProbe() { const location = useLocation(); return <p data-testid="location">{location.pathname}|{(location.state as any)?.event?.title ?? ''}</p> }
+function inRouter(node: React.ReactNode) { return <MemoryRouter initialEntries={['/']}><Routes><Route path="/" element={node} /><Route path="*" element={<LocationProbe />} /></Routes></MemoryRouter> }
+test('grouped external card shows extra dates and opens the Poruch event page; map popup still lists every date with its own ticket link',async()=>{
   const root=createRoot(container)
-  const dialogProto=dom.window.HTMLDialogElement.prototype as any
-  const oldShow=dialogProto.showModal
-  dialogProto.showModal=function(){this.setAttribute('open','')}
-  const events=[0,1,2].map(index=>asExternalEvent({...external,id:'session-'+index,latitude:50.45,longitude:30.52,starts_at:`2099-01-0${index+1}T18:00:00Z`,source_url:`https://example.test/tickets/day${index+1}`} )!)
+  const events=[0,1,2].map(index=>asExternalEvent({...external,id:U(index),latitude:50.45,longitude:30.52,starts_at:`2099-01-0${index+1}T18:00:00Z`,source_url:`https://example.test/tickets/day${index+1}`} )!)
   const [group]=groupEventSessions(events)
   try {
-    await act(async()=>root.render(<ExternalEventCard event={group}/>))
-    await click('ще 2 дат')
-    const dialog=document.querySelector('dialog')!
-    assert.ok(dialog.hasAttribute('open'))
-    assert.equal(dialog.querySelectorAll('li').length,3)
-    assert.deepEqual([...dialog.querySelectorAll<HTMLAnchorElement>('li a')].map(a=>a.href),events.map(event=>event.external!.url))
-    await act(async()=>dialog.querySelector<HTMLButtonElement>('button')!.click())
-    assert.equal(document.querySelector('dialog'),null)
+    await act(async()=>root.render(inRouter(<ExternalEventCard event={group}/>)))
+    assert.match(container.textContent!, /ще 2 дати/)
+    assert.equal(container.querySelectorAll('a').length, 0)
+    await click('Детальніше')
+    assert.equal(container.querySelector('[data-testid="location"]')!.textContent, `/event/ingested/${U(0)}|Концерт`)
     await act(async()=>root.render(<MapVenuePopup venue={groupMapVenues([group])[0]} onOpen={()=>{throw Error('external sessions must not open native event details')}}/>))
     assert.equal(container.querySelectorAll('article').length,1)
-    assert.equal(container.querySelectorAll('li a').length,3)
-  } finally {dialogProto.showModal=oldShow;await act(async()=>root.unmount())}
+    assert.deepEqual([...container.querySelectorAll<HTMLAnchorElement>('li a')].map(a=>a.href),events.map(event=>event.external!.url))
+  } finally {await act(async()=>root.unmount())}
 })
 
 test('published admin filters, selected version checks, permanent hide confirmation and category actions across every page',async()=>{
@@ -209,19 +207,19 @@ test('source editor accepts an arbitrary Ukrainian city, saves moderation-only c
     assert.deepEqual(calls.find(call => call.name === 'update')?.args, { enabled: false })
   } finally { await act(async () => root.unmount()) }
 })
-test('external event cards link to source with partner params, have source attribution and no join/chat actions', async () => {
+test('external event cards open the Poruch event page (chat + ticket there); source links keep partner params', async () => {
   const root = createRoot(container)
-  const event = asExternalEvent(external)!
-  await act(async () => root.render(<ExternalEventCard event={event} />))
+  const event = asExternalEvent({ ...external, id: U(7) })!
+  await act(async () => root.render(inRouter(<ExternalEventCard event={event} />)))
   try {
     assert.match(container.textContent!, /Джерело: Квитки/)
-    assert.match(container.textContent!, /Купити квиток/)
-    assert.equal(container.querySelectorAll('button').length, 0)
-    for (const link of container.querySelectorAll<HTMLAnchorElement>('a')) {
-      assert.equal(new URL(link.href).searchParams.get('utm_source'), 'poruch')
-      assert.equal(new URL(link.href).searchParams.get('seat'), '1')
-      assert.equal(link.target, '_blank'); assert.match(link.rel, /noopener/)
-    }
+    assert.doesNotMatch(container.textContent!, /Купити квиток/)
+    assert.equal(container.querySelectorAll('a').length, 0)
+    const link = new URL(event.external!.url)
+    assert.equal(link.searchParams.get('utm_source'), 'poruch')
+    assert.equal(link.searchParams.get('seat'), '1')
+    await click('Детальніше')
+    assert.equal(container.querySelector('[data-testid="location"]')!.textContent, `/event/ingested/${U(7)}|Концерт`)
     assert.equal(externalUrl('javascript:alert(1)'), null)
     assert.equal(externalUrl('https://user:password@example.test'), null)
     assert.equal(distanceFrom(event, 51, 31), null)
@@ -254,12 +252,12 @@ test('source images require explicit consent; failed posters fall back to the ex
     for (const flag of [undefined, false]) {
       const event = asExternalEvent({ ...external, cover_url: poster, use_source_images: flag })!
       assert.equal(event.cover_photo_url, null)
-      await act(async () => root.render(<ExternalEventCard event={event} />))
+      await act(async () => root.render(inRouter(<ExternalEventCard event={event} />)))
       assert.equal(container.querySelector('img'), null)
       assert.ok(container.querySelector('svg'))
     }
     const event = asExternalEvent({ ...external, cover_url: poster, use_source_images: true })!
-    await act(async () => root.render(<ExternalEventCard event={event} />))
+    await act(async () => root.render(inRouter(<ExternalEventCard event={event} />)))
     assert.equal(container.querySelector('img')?.src, poster)
     await act(async () => container.querySelector('img')!.dispatchEvent(new Event('error')))
     assert.equal(container.querySelector('img'), null)

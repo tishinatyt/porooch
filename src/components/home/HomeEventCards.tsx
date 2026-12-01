@@ -101,7 +101,7 @@ export function PublicEventCard({ event, isNew = false, isOrganizer = false }: {
       ? 'ЗАПИТ НАДІСЛАНО'
       : event.participationStatus === 'rejected'
         ? 'ЗАПИТ ВІДХИЛЕНО'
-        : isFull ? 'МІСЦЬ НЕМАЄ' : 'ДОЄДНАТИСЬ'
+        : isFull ? 'МІСЦЬ НЕМАЄ' : 'ДЕТАЛЬНІШЕ'
   const actionMuted = !isOrganizer && (isFull || Boolean(event.participationStatus))
 
   return (

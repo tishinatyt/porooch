@@ -19,3 +19,10 @@ export function formatIngestedPrice(price: number | null, currency?: string | nu
   const label = currency?.toUpperCase() === 'UAH' ? 'грн' : currency?.toUpperCase() ?? ''
   return `${ingestText.from} ${new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 }).format(price)} ${label}`.trim()
 }
+
+/** «ще 1 дата», «ще 3 дати», «ще 5 дат» — українська множина для додаткових дат події. */
+export function moreDatesLabel(count: number) {
+  const n = Math.abs(Math.trunc(count)), last = n % 10, lastTwo = n % 100
+  const word = last === 1 && lastTwo !== 11 ? 'дата' : last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'дати' : 'дат'
+  return `${ingestText.moreDates} ${n} ${word}`
+}

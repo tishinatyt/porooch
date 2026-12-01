@@ -9,6 +9,8 @@ import HomeScreen from '@/pages/HomeScreen'
 import Profile from '@/pages/Profile'
 import EventDetail from '@/pages/EventDetail'
 import EventChat from '@/pages/EventChat'
+import ExternalEventDetail from '@/pages/ExternalEventDetail'
+import ExternalEventChat from '@/pages/ExternalEventChat'
 import Chats from '@/pages/Chats'
 import CreateEvent from '@/pages/CreateEvent'
 import AppSidebar from '@/components/AppSidebar'
@@ -38,8 +40,8 @@ function AppLayout() {
   const { pathname } = useLocation()
   const isCreateEvent = pathname === '/create'
   const hideNav = isCreateEvent || HIDE_NAV_PATTERNS.some((re) => re.test(pathname))
-  const isEventDetail = /^\/event\/[^/]+$/.test(pathname)
-  const isEventChat = /^\/event\/[^/]+\/chat$/.test(pathname)
+  const isEventDetail = /^\/event\/(ingested\/)?[^/]+$/.test(pathname)
+  const isEventChat = /^\/event\/(ingested\/)?[^/]+\/chat$/.test(pathname)
   const isEventEdit = /^\/event\/[^/]+\/edit$/.test(pathname)
   const showDesktopShell = !hideNav || isEventDetail || isEventChat || isEventEdit || isCreateEvent
 
@@ -54,6 +56,8 @@ function AppLayout() {
           <Route path="/chats" element={<Chats />} />
           <Route path="/event/:id" element={<EventDetail />} />
           <Route path="/event/:id/chat" element={<EventChat />} />
+          <Route path="/event/ingested/:id" element={<ExternalEventDetail />} />
+          <Route path="/event/ingested/:id/chat" element={<ExternalEventChat />} />
           <Route path="/create" element={<CreateEvent />} />
           <Route path="/event/:eventId/edit" element={<CreateEvent />} />
           <Route path="/my-events" element={<MyEvents />} />
