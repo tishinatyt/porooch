@@ -2,7 +2,7 @@
 -- Бот надсилає: нагадування за добу і за 2 години; організатору — нові заявки, нових учасників і тих, хто передумав;
 -- учаснику — рішення по заявці; усім учасникам — зміну часу/місця, скасування, нові повідомлення в чаті події.
 -- Усе працює всередині Supabase: pg_cron кожні 20 секунд викликає poruch_private.telegram_tick(),
--- pg_net робить запити до Telegram Bot API. Токен бота лежить у Vault під іменем poruch_telegram_bot_token.
+-- pg_net робить запити до Telegram Bot API. Токен бота лежить у Vault під іменем poruch_telegram_bot_token (або poruch_bot_token).
 -- Підключення: профіль → «Підключити Telegram» → t.me/<бот>?start=<одноразовий код> → бот звʼязує чат із профілем.
 -- Збої сповіщень ніколи не ламають основну дію (запис на подію, чат, редагування): тригери ловлять помилки.
 begin;
@@ -70,10 +70,12 @@ revoke all on sequence poruch_private.notification_queue_id_seq from public,anon
 
 -- ── helpers ─────────────────────────────────────────────────────────────
 
+-- Токен бота з Vault: імʼя poruch_telegram_bot_token (або poruch_bot_token); пробіли й переноси ігноруються.
 create or replace function poruch_private.telegram_token() returns text
 language sql stable security definer set search_path='' as $fn$
- select nullif(btrim(s.decrypted_secret),'') from vault.decrypted_secrets s
- where s.name='poruch_telegram_bot_token' order by s.created_at desc limit 1;
+ select nullif(regexp_replace(s.decrypted_secret,'\s','','g'),'') from vault.decrypted_secrets s
+ where s.name in ('poruch_telegram_bot_token','poruch_bot_token')
+ order by (s.name='poruch_telegram_bot_token') desc,s.created_at desc limit 1;
 $fn$;
 
 create or replace function poruch_private.tg_html(p text) returns text
