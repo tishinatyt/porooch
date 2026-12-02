@@ -255,6 +255,16 @@ test('create is a single entry in each responsive navigation with the new label'
   } finally { await act(async () => root.unmount()) }
 })
 
+test('the profile card at the bottom of the sidebar opens the profile', async () => {
+  root = createRoot(container)
+  await act(async () => root.render(<MemoryRouter><AppSidebar /></MemoryRouter>))
+  try {
+    const card = [...container.querySelectorAll<HTMLAnchorElement>('a[href="/profile"]')].find(link => link.textContent?.includes('Fixture'))
+    assert.ok(card, 'name and avatar are a link to /profile')
+    assert.match(card!.textContent!, /Чернігів/)
+  } finally { await act(async () => root.unmount()) }
+})
+
 test('afisha title and metadata share one detail action without losing long event text', async () => {
   const title = 'Зустріч друзів міста: великий вечір кіно і музики для всіх охочих'
   const address = 'Київ, центральна площа біля театру, головний вхід'

@@ -1,5 +1,5 @@
 import { eventFeedText } from '@/lib/eventFeedText'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEvent } from '@/hooks/useEvent'
 import { useAuth } from '@/contexts/AuthContext'
@@ -17,7 +17,8 @@ import DemoQrPlaceholder from '@/components/DemoQrPlaceholder'
 import EventShare from '@/components/event-detail/EventShare'
 import EventVideoInvite from '@/components/video/EventVideoInvite'
 import { removeEventVideo } from '@/lib/eventVideo'
-import TelegramNotifications from '@/components/profile/TelegramNotifications'
+import TelegramNotifications, { TelegramJoinPrompt } from '@/components/profile/TelegramNotifications'
+import { telegramPromptPaused } from '@/hooks/useTelegramLink'
 
 const EventMap = lazy(() => import('@/components/EventMap'))
 
@@ -102,6 +103,8 @@ export default function EventDetail() {
   const [joinError, setJoinError] = useState<string | null>(null)
   const [joined, setJoined] = useState(false)
   const [pending, setPending] = useState(false)
+  const [telegramPrompt, setTelegramPrompt] = useState<'joined' | 'pending' | null>(null)
+  const closeTelegramPrompt = useCallback(() => setTelegramPrompt(null), [])
   const [rejected, setRejected] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [processingUserId, setProcessingUserId] = useState<string | null>(null)
@@ -157,6 +160,7 @@ export default function EventDetail() {
     setPending(status === 'pending')
     setRejected(false)
     setJoining(false)
+    if ((status === 'joined' || status === 'pending') && !telegramPromptPaused()) setTelegramPrompt(status)
   }
 
   async function handleReview(userId: string, decision: 'approve' | 'reject') {
@@ -298,6 +302,7 @@ export default function EventDetail() {
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-white/96 px-4 py-3 shadow-[0_-8px_30px_rgba(23,23,28,0.06)] backdrop-blur-xl pb-safe lg:hidden"><div className="mx-auto flex max-w-lg items-end gap-3"><div className="min-w-0 flex-1">{actions}</div><button type="button" disabled={Boolean(demoEvent)} onClick={() => setBookmarked((value) => !value)} aria-label="Зберегти подію" className={`grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl border border-brand-border bg-white disabled:cursor-not-allowed disabled:opacity-45 ${bookmarked ? 'text-brand-accent' : 'text-brand-ink-soft'}`}><Icon name="bookmark" className="h-5 w-5" /></button></div></div>
+      {telegramPrompt && event && <TelegramJoinPrompt eventTitle={event.title} pending={telegramPrompt === 'pending'} onClose={closeTelegramPrompt} />}
       {deleteDialogOpen && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/45 px-4 py-6" onMouseDown={(mouseEvent) => { if (mouseEvent.target === mouseEvent.currentTarget) closeDeleteDialog() }}><div role="dialog" aria-modal="true" aria-labelledby="delete-event-title" aria-describedby="delete-event-description" className="w-full max-w-sm rounded-2xl border border-brand-border bg-white p-5 shadow-[0_24px_70px_rgba(23,23,28,0.24)] sm:p-6"><h2 id="delete-event-title" className="text-lg font-extrabold text-brand-ink">Видалити подію?</h2><p id="delete-event-description" className="mt-2 text-sm leading-6 text-brand-ink-muted">Цю дію неможливо скасувати.</p>{deleteError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">{deleteError}</p>}<div className="mt-6 grid grid-cols-2 gap-2"><button type="button" autoFocus onClick={closeDeleteDialog} disabled={deleting} className="h-11 rounded-xl border border-brand-border bg-white text-sm font-bold text-brand-ink-soft transition hover:bg-brand-surface-muted disabled:cursor-not-allowed disabled:opacity-50">Скасувати</button><button type="button" onClick={() => { void handleDelete() }} disabled={deleting} className="h-11 rounded-xl bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-700 disabled:cursor-wait disabled:opacity-60">{deleting ? 'Видаляємо…' : 'Видалити'}</button></div></div></div>}
     </div>
   )

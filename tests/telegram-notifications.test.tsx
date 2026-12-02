@@ -19,7 +19,8 @@ mock.module('../src/lib/supabase.ts', { namedExports: { supabase: { rpc: async (
 } } } })
 
 const { createRoot } = await import('react-dom/client')
-const { default: TelegramNotifications } = await import('../src/components/profile/TelegramNotifications.tsx')
+const { default: TelegramNotifications, TelegramJoinPrompt } = await import('../src/components/profile/TelegramNotifications.tsx')
+const { telegramPromptPaused, pauseTelegramPrompt } = await import('../src/hooks/useTelegramLink.ts')
 const { parseTelegramStatus, telegramStartLink, telegramAccountLabel } = await import('../src/lib/telegram.ts')
 const container = document.getElementById('app')!
 after(() => dom.window.close())
@@ -101,4 +102,68 @@ test('event page nudge shows only while Telegram is not connected', async () => 
   root = await render(<TelegramNotifications variant="compact" />)
   assert.equal(container.textContent, '')
   await act(async () => root.unmount())
+})
+
+test('after-join prompt: offers Telegram, «Не зараз» pauses it for a week on this device', async () => {
+  dom.window.localStorage.clear()
+  status = { ready: true, bot: 'poruch_fun_bot', linked: false, enabled: false }
+  let closed = 0
+  const root = await render(<TelegramJoinPrompt eventTitle="Кава в центрі" onClose={() => { closed++ }} />)
+  try {
+    const dialog = container.querySelector('[role="dialog"]')!
+    assert.match(dialog.textContent!, /Ви йдете!/)
+    assert.match(dialog.textContent!, /Кава в центрі/)
+    assert.match(dialog.textContent!, /Нагадаємо за добу і за 2 години/)
+    assert.ok(dialog.querySelector('a[href^="https://t.me/poruch_fun_bot?start="]'))
+    assert.equal(telegramPromptPaused(), false)
+    await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent === 'Не зараз')!.click() })
+    assert.equal(closed, 1)
+    assert.equal(telegramPromptPaused(), true)
+  } finally { await act(async () => root.unmount()); dom.window.localStorage.clear() }
+})
+
+test('after-join prompt for a request mentions approval and turns into a success state once linked', async () => {
+  status = { ready: true, bot: 'poruch_fun_bot', linked: false, enabled: false }
+  let closed = 0
+  const root = await render(<TelegramJoinPrompt eventTitle="Настолки" pending onClose={() => { closed++ }} />)
+  try {
+    assert.match(container.textContent!, /Заявку надіслано!/)
+    assert.match(container.textContent!, /щойно організатор схвалить заявку/)
+    const link = container.querySelector<HTMLAnchorElement>('[role="dialog"] a[href^="https://t.me/"]')!
+    link.addEventListener('click', event => event.preventDefault())
+    await act(async () => { link.click() })
+    assert.match(container.textContent!, /натисніть «Start»/)
+    assert.equal(link.textContent, 'Відкрити Telegram ще раз')
+    status = { ready: true, bot: 'poruch_fun_bot', linked: true, enabled: true, username: 'olya' }
+    await act(async () => { document.dispatchEvent(new dom.window.Event('visibilitychange')) })
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+    assert.match(container.textContent!, /Telegram підключено/)
+    assert.equal(closed, 0, 'stays open to confirm success')
+    await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent === 'Чудово')!.click() })
+    assert.equal(closed, 1)
+  } finally { await act(async () => root.unmount()) }
+})
+
+test('after-join prompt closes itself when Telegram is already linked or not available', async () => {
+  for (const next of [{ ready: true, bot: 'poruch_fun_bot', linked: true, enabled: true }, { ready: false, bot: null, linked: false }]) {
+    status = next
+    let closed = 0
+    const root = await render(<TelegramJoinPrompt eventTitle="Подія" onClose={() => { closed++ }} />)
+    assert.equal(container.querySelector('[role="dialog"]'), null)
+    assert.equal(closed, 1)
+    await act(async () => root.unmount())
+  }
+})
+
+test('prompt pause lasts seven days and survives broken storage', () => {
+  const store = new Map<string, string>()
+  const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value) } }
+  const now = Date.UTC(2026, 11, 2)
+  assert.equal(telegramPromptPaused(storage, now), false)
+  pauseTelegramPrompt(storage, now)
+  assert.equal(telegramPromptPaused(storage, now + 6 * 86400000), true)
+  assert.equal(telegramPromptPaused(storage, now + 8 * 86400000), false)
+  const broken = { getItem: () => { throw Error('blocked') }, setItem: () => { throw Error('blocked') } }
+  assert.equal(telegramPromptPaused(broken, now), false)
+  assert.doesNotThrow(() => pauseTelegramPrompt(broken, now))
 })

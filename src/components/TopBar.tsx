@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import DiscoveryCityPicker from '@/components/DiscoveryCityPicker'
 import { useAuth } from '@/contexts/AuthContext'
 import { Icon } from '@/components/icons'
@@ -46,9 +47,9 @@ export default function TopBar({ title, searchQuery = '', onSearchChange, radius
           <button type="button" disabled title="Сповіщення з’являться незабаром" className="hidden h-9 w-9 cursor-not-allowed place-items-center rounded-xl text-brand-ink-muted opacity-55 sm:grid lg:h-11 lg:w-11" aria-label="Сповіщення — незабаром">
             <Icon name="bell" className="h-4.5 w-4.5" />
           </button>
-          <div className="hidden h-9 w-9 overflow-hidden rounded-full bg-brand-accent-soft sm:block">
-            {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-xs font-bold text-brand-accent">{profile?.name?.charAt(0) ?? 'L'}</div>}
-          </div>
+          <Link to="/profile" aria-label="Мій профіль" title="Мій профіль" className="hidden h-9 w-9 overflow-hidden rounded-full bg-brand-accent-soft ring-2 ring-transparent transition hover:ring-brand-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent sm:block">
+            {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-xs font-bold text-brand-accent">{profile?.name?.charAt(0).toUpperCase() ?? 'П'}</span>}
+          </Link>
         </div>
       </div>
     </header>
