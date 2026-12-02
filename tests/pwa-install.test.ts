@@ -20,3 +20,10 @@ test('profile install button stays visible until standalone and offers manual An
   assert.match(installer, /const androidHelp =/)
   assert.match(installer, /const iosHelp =/)
 })
+
+test('interface text is real Ukrainian, never \\u escapes that JSX would print literally', () => {
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(`${dir}/${entry.name}`) : entry.name.endsWith('.tsx') ? [`${dir}/${entry.name}`] : [])
+  const escaped = walk('src').filter(file => /\\u04[0-9a-f]{2}/i.test(fs.readFileSync(file, 'utf8')))
+  assert.deepEqual(escaped, [])
+  assert.match(installer, /Poruch завжди поруч — встановіть застосунок/)
+})
