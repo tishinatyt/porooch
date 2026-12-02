@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 import React, { act } from 'react'
 import { eventAuthRedirect } from '../src/lib/eventLinks.ts'
+import { pickCity } from './fixtures/pickCity.ts'
 
 const dom = new JSDOM('<div id="app"></div>', { url: 'https://poruch.fun/', pretendToBeVisual: true })
 for (const key of ['window', 'document', 'navigator', 'HTMLElement', 'Event']) Object.defineProperty(globalThis, key, { value: dom.window[key as keyof typeof dom.window], configurable: true })
@@ -49,8 +50,7 @@ after(() => dom.window.close())
 test('new OAuth profile created from /create completes both steps into the platform feed', async () => {
   reset(true); await mount('/create')
   try {
-    const city = container.querySelector<HTMLSelectElement>('select[aria-label="Місто"]')!
-    await act(async () => { city.value = 'Київ'; city.dispatchEvent(new Event('change', { bubbles: true })) })
+    await pickCity(container, 'Київ', 'киев')
     await click('ПРОДОВЖИТИ')
     await click('Кава'); await click('Прогулянки'); await click('ГОТОВО')
     assert.equal(savedProfile.name, 'New User')

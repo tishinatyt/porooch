@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { parseSourceImport, sourceUrlKey } from '../src/lib/sourceImport.ts'
 import { canAutoPublish } from '../src/lib/autoPublish.ts'
-import { mergePublishedCities, findCity, UKRAINIAN_CITIES } from '../src/lib/cities.ts'
+import { mergePublishedCities, findCity, ALL_CITIES } from '../src/lib/cities.ts'
 import { targetCities } from '../scripts/ingest/collect-karabas.mjs'
 import { runIngest } from '../scripts/ingest/run.mjs'
 import { registerAdapter } from '../scripts/ingest/adapters.mjs'
@@ -32,9 +32,10 @@ test('auto publication validates future date, title, venue, status, source flag 
 })
 test('known city centres remain authoritative, while published new cities can be selected without inventing coordinates', () => {
   const cities = mergePublishedCities([{ name: 'Київ', latitude: 0, longitude: 0 }, { name: 'Ніжин', latitude: 51.04, longitude: 31.88 }, { name: 'Без центру', latitude: null, longitude: null }])
-  assert.equal(cities.length, UKRAINIAN_CITIES.length + 2)
+  assert.equal(cities.length, ALL_CITIES.length + 1)
   assert.equal(cities.find(city => city.name === 'Київ')?.lat, findCity('Київ')!.lat)
-  assert.equal(cities.find(city => city.name === 'Ніжин')?.centerAvailable, true)
+  assert.equal(cities.find(city => city.name === 'Ніжин')?.lat, findCity('Ніжин')!.lat, 'catalogue towns keep their own centre')
+  assert.equal(cities.find(city => city.name === 'Ніжин')?.hasEvents, true)
   assert.equal(cities.find(city => city.name === 'Без центру')?.centerAvailable, false)
   for (const name of targetCities) { const city = findCity(name)!; assert.ok(city.lat > 44 && city.lat < 53 && city.lng > 22 && city.lng < 41) }
 })

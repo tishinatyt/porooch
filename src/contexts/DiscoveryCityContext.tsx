@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { CITY_STORAGE_KEY, DEFAULT_CITY, findCity, readSelectedCity, mergePublishedCities, normalizeCitySearch, UKRAINIAN_CITIES, type UkrainianCity } from '@/lib/cities'
+import { ALL_CITIES, CITY_STORAGE_KEY, DEFAULT_CITY, findCity, readSelectedCity, mergePublishedCities, type UkrainianCity } from '@/lib/cities'
 import { supabase } from '@/lib/supabase'
 
 const DiscoveryCityContext = createContext<{ city: UkrainianCity; cities: UkrainianCity[]; selectCity: (id: string) => void } | null>(null)
 export function DiscoveryCityProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
-  const [cities, setCities] = useState(UKRAINIAN_CITIES)
+  const [cities, setCities] = useState(ALL_CITIES)
   const [selected, setSelected] = useState<UkrainianCity | null>(() => {
     try { return readSelectedCity(window.localStorage) } catch { return null }
   })
@@ -19,9 +19,9 @@ export function DiscoveryCityProvider({ children }: { children: ReactNode }) {
     }).catch(() => {})
     return () => { cancelled = true }
   }, [])
-  const city = (selected && cities.find(city => city.id === selected.id)) ?? selected ?? cities.find(city => normalizeCitySearch(city.name) === normalizeCitySearch(profile?.city ?? '')) ?? findCity(profile?.city) ?? DEFAULT_CITY
+  const city = (selected && cities.find(city => city.id === selected.id)) ?? selected ?? findCity(profile?.city, cities) ?? DEFAULT_CITY
   function selectCity(id: string) {
-    const next = cities.find(city => city.id === id || normalizeCitySearch(city.name) === normalizeCitySearch(id))
+    const next = findCity(id, cities)
     if (!next) return
     setSelected(next)
     try { window.localStorage.setItem(CITY_STORAGE_KEY, next.id) } catch { /* Selection still works without browser storage. */ }

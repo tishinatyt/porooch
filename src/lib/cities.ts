@@ -1,3 +1,5 @@
+import { CITY_CATALOG, OBLAST_CENTER_META } from './cityCatalog.ts'
+
 export const UKRAINIAN_OBLAST_CENTERS = [
   'Вінниця',
   'Дніпро',
@@ -59,8 +61,18 @@ export const OBLAST_CENTER_COORDINATES: Record<UkrainianOblastCenter, CityCoordi
   'Чернігів': { lat: 51.493, lng: 31.2945 },
 }
 
-// Discovery uses the same 24 oblast centres as the existing profile selector.
-export interface UkrainianCity extends CityCoordinates { id: string; name: string; aliases: string[]; centerAvailable?: boolean }
+// The 24 oblast centres keep their KATOTTG ids (saved choices, demo events); ALL_CITIES adds ~160 more towns.
+export interface UkrainianCity extends CityCoordinates {
+  id: string
+  name: string
+  aliases: string[]
+  centerAvailable?: boolean
+  /** Oblast name shown next to the city ("Чернігівська"); Kyiv/Sevastopol use the city name. */
+  region?: string
+  population?: number
+  /** Published afisha events exist for this city right now. */
+  hasEvents?: boolean
+}
 const CITY_IDS: Record<UkrainianOblastCenter, string> = {
   "Вінниця": "UA05020030010063857",
   "Дніпро": "UA12020010010037010",
@@ -113,23 +125,46 @@ const SEARCH_ALIASES: Record<UkrainianOblastCenter, string> = {
   "Чернівці": "Черновцы",
   "Чернігів": "Чернигов"
 }
-export const UKRAINIAN_CITIES: UkrainianCity[] = UKRAINIAN_OBLAST_CENTERS.map(name => ({ id: CITY_IDS[name], name, ...OBLAST_CENTER_COORDINATES[name], aliases: [SEARCH_ALIASES[name]] }))
-const byId = new Map(UKRAINIAN_CITIES.map(city => [city.id, city]))
+export const UKRAINIAN_CITIES: UkrainianCity[] = UKRAINIAN_OBLAST_CENTERS.map(name => ({ id: CITY_IDS[name], name, ...OBLAST_CENTER_COORDINATES[name], aliases: [SEARCH_ALIASES[name]], region: OBLAST_CENTER_META[name]?.[0], population: OBLAST_CENTER_META[name]?.[1] }))
+/** Every selectable city: oblast centres first, then the rest of the catalogue by population. */
+export const ALL_CITIES: UkrainianCity[] = [
+  ...UKRAINIAN_CITIES,
+  ...CITY_CATALOG.map(([id, name, alias, region, lat, lng, population]) => ({ id, name, aliases: alias ? [alias] : [], region, lat, lng, population })),
+]
+const byId = new Map(ALL_CITIES.map(city => [city.id, city]))
 export const DEFAULT_CITY = UKRAINIAN_CITIES.find(city => city.name === 'Чернігів')!
-export function cityLabel(city: UkrainianCity) { return city.name }
+const duplicateNames = new Set(ALL_CITIES.map(city => city.name).filter((name, index, names) => names.indexOf(name) !== index))
+/** Display/storage label. Unique: towns sharing a name get their oblast in brackets. */
+export function cityLabel(city: UkrainianCity) { return duplicateNames.has(city.name) && city.region ? `${city.name} (${city.region} обл.)` : city.name }
 export function normalizeCitySearch(value: string) {
   return value.toLocaleLowerCase('uk').normalize('NFKD').replace(/[\u0300-\u036f’'`ʼ\s.-]/g, '')
 }
-export function searchCities(query: string) {
-  const term = normalizeCitySearch(query)
-  if (!term) return UKRAINIAN_CITIES
-  return UKRAINIAN_CITIES.filter(city => [city.name, ...city.aliases].some(name => normalizeCitySearch(name).includes(term)))
+/** 0 — name starts with the query, 1 — alias starts with it, 2 — contains it; -1 — no match. */
+function matchRank(city: UkrainianCity, term: string) {
+  const name = normalizeCitySearch(city.name)
+  if (name.startsWith(term)) return 0
+  const aliases = city.aliases.map(normalizeCitySearch)
+  if (aliases.some(alias => alias.startsWith(term))) return 1
+  return name.includes(term) || aliases.some(alias => alias.includes(term)) || normalizeCitySearch(city.region ?? '').startsWith(term) ? 2 : -1
 }
-export function findCity(value: string | null | undefined): UkrainianCity | null {
+/** Search a city list: best matches first, then cities with events, then bigger towns. Empty query → whole list in that order. */
+export function rankCities(cities: UkrainianCity[], query: string) {
+  const term = normalizeCitySearch(query)
+  return cities
+    .map(city => ({ city, rank: term ? matchRank(city, term) : 0 }))
+    .filter(item => item.rank >= 0)
+    .sort((left, right) => left.rank - right.rank || Number(Boolean(right.city.hasEvents)) - Number(Boolean(left.city.hasEvents)) || (right.city.population ?? 0) - (left.city.population ?? 0) || left.city.name.localeCompare(right.city.name, 'uk'))
+    .map(item => item.city)
+}
+export function searchCities(query: string) {
+  return rankCities(ALL_CITIES, query)
+}
+export function findCity(value: string | null | undefined, cities: UkrainianCity[] = ALL_CITIES): UkrainianCity | null {
   if (!value) return null
-  const exact = byId.get(value) ?? UKRAINIAN_CITIES.find(city => cityLabel(city) === value)
+  const exact = (cities === ALL_CITIES ? byId.get(value) : cities.find(city => city.id === value)) ?? cities.find(city => cityLabel(city) === value)
   if (exact) return exact
-  return UKRAINIAN_CITIES.find(city => [city.name, ...city.aliases].some(name => normalizeCitySearch(name) === normalizeCitySearch(value))) ?? null
+  const term = normalizeCitySearch(value)
+  return cities.find(city => [city.name, ...city.aliases].some(name => normalizeCitySearch(name) === term)) ?? null
 }
 export function getCityCoordinates(value: string | null | undefined): CityCoordinates | null {
   const city = findCity(value)
@@ -141,11 +176,13 @@ export function readSelectedCity(storage: Pick<Storage, 'getItem'>): UkrainianCi
 }
 
 export function mergePublishedCities(rows: { name: string; latitude: number | null; longitude: number | null }[]): UkrainianCity[] {
-  const cities = [...UKRAINIAN_CITIES]
+  const cities = ALL_CITIES.map(city => ({ ...city }))
   for (const row of rows) {
-    if (typeof row.name !== 'string' || !row.name.trim() || row.name.length > 120 || cities.some(city => normalizeCitySearch(city.name) === normalizeCitySearch(row.name))) continue
+    if (typeof row.name !== 'string' || !row.name.trim() || row.name.length > 120) continue
+    const known = cities.find(city => [city.name, ...city.aliases].some(name => normalizeCitySearch(name) === normalizeCitySearch(row.name)))
+    if (known) { known.hasEvents = true; continue }
     const valid = typeof row.latitude === 'number' && Number.isFinite(row.latitude) && Math.abs(row.latitude) <= 90 && typeof row.longitude === 'number' && Number.isFinite(row.longitude) && Math.abs(row.longitude) <= 180
-    cities.push({ id: `published:${row.name}`, name: row.name, aliases: [], lat: valid ? row.latitude! : 0, lng: valid ? row.longitude! : 0, centerAvailable: valid })
+    cities.push({ id: `published:${row.name}`, name: row.name, aliases: [], lat: valid ? row.latitude! : 0, lng: valid ? row.longitude! : 0, centerAvailable: valid, hasEvents: true })
   }
   return cities
 }

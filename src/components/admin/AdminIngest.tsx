@@ -9,9 +9,11 @@ import EventMedia from '@/components/EventMedia'
 import { sourceImageUrl, missingImagesColumn } from '@/lib/ingestedEvents'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
-import { UKRAINIAN_CITIES } from '@/lib/cities'
+import { ALL_CITIES } from '@/lib/cities'
 import { ingestText as t } from '@/lib/ingestText'
 import { EVENT_CATEGORY_LABELS } from '@/components/home/eventLabels'
+
+const CITY_NAMES = [...new Set(ALL_CITIES.map(item => item.name))]
 
 type Source = { auto_publish?: boolean; use_source_images?: boolean; id: string; name: string; type: string; url: string; city: string; default_category: string; enabled: boolean; partner_params: string; last_run_at: string | null; last_result: string | null; last_found: number; last_changed: number; run_count: number }
 type Pending = { latitude?: number | null; longitude?: number | null; source_id?: string; category?: string; cover_url?: string | null; id: string; title: string; starts_at: string; place: string; address: string; city: string; fingerprint: string; event_status: string; source_url: string; source: { name: string } | null }
@@ -137,7 +139,7 @@ export function AdminIngest({ mode }: { mode: 'moderation' | 'sources' }) {
       <div className="flex flex-wrap items-center gap-2"><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={filteredSources.length > 0 && filteredSources.every(item => selected.has(item.id))} onChange={e => setSelected(new Set(e.target.checked ? filteredSources.map(item => item.id) : []))} />{t.importSelectAll}</label><button type="button" className={button} disabled={busy || !selected.size} onClick={() => void setAuto([...selected], true)}>{t.autoSelected} ({selected.size})</button></div>
       <form onSubmit={event => void save(event)} className="grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-2">
         {(['name', 'url', 'city', 'partner_params'] as const).map(key => <label key={key} className="grid gap-1 text-sm font-bold">{key === 'partner_params' ? t.partner : t[key]}<input className={field} required={key !== 'partner_params'} maxLength={key === 'url' ? 2000 : key === 'partner_params' ? 500 : key === 'city' ? 120 : 200} list={key === 'city' ? 'ingest-cities' : undefined} type={key === 'url' ? 'url' : 'text'} value={form[key]} onChange={e => setForm(old => ({ ...old, [key]: e.target.value }))} /></label>)}
-        <datalist id="ingest-cities">{UKRAINIAN_CITIES.map(item => <option key={item.id} value={item.name} />)}</datalist>
+        <datalist id="ingest-cities">{CITY_NAMES.map(name => <option key={name} value={name} />)}</datalist>
         <label className="grid gap-1 text-sm font-bold">{t.type}<select className={field} value={form.type} onChange={e => setForm(old => ({ ...old, type: e.target.value }))}>{['schema_org', 'feed', 'telegram', 'manual'].map(type => <option key={type}>{type}</option>)}</select></label>
         <label className="grid gap-1 text-sm font-bold">{t.category}<select className={field} value={form.default_category} onChange={e => setForm(old => ({ ...old, default_category: e.target.value }))}>{Object.entries(EVENT_CATEGORY_LABELS).map(([id, name]) => <option value={id} key={id}>{name}</option>)}</select></label>
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={form.enabled} onChange={e => setForm(old => ({ ...old, enabled: e.target.checked }))} />{t.enabled}</label><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={form.use_source_images} onChange={e => setForm(old => ({ ...old, use_source_images: e.target.checked }))} />{t.sourceImages}</label><label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={form.auto_publish} onChange={e => setForm(old => ({ ...old, auto_publish: e.target.checked }))} />{t.autoPublish}</label><p className="text-xs">{t.moderationRequired}</p>

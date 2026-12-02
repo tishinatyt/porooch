@@ -33,6 +33,7 @@ const { default: BottomNav } = await import('../src/components/BottomNav.tsx')
 const { default: AppSidebar } = await import('../src/components/AppSidebar.tsx')
 const { default: EventDetail } = await import('../src/pages/EventDetail.tsx')
 const { CITY_STORAGE_KEY, findCity } = await import('../src/lib/cities.ts')
+const { pickCity, cityOptions } = await import('./fixtures/pickCity.ts')
 const container = document.getElementById('app')!
 let root: ReturnType<typeof createRoot>
 function Location() { const location = useLocation(); return <output>{location.pathname}{location.search}</output> }
@@ -43,9 +44,8 @@ async function mount() {
 async function click(text: string) { await act(async () => { [...container.querySelectorAll('button')].find(button => button.textContent === text || button.querySelector('h3')?.textContent === text)!.click() }) }
 async function chooseCity(name: string) {
   await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label^="Обрати місто:"]')!.click() })
-  const select = container.querySelector<HTMLSelectElement>('select[aria-label="Місто"]')!
-  assert.equal(select.options.length, 25)
-  await act(async () => { select.value = name; select.dispatchEvent(new Event('change', { bubbles: true })) })
+  assert.ok(cityOptions(container).length >= 60, 'picker lists the full catalogue, not only oblast centres')
+  await pickCity(container, name)
 }
 after(() => dom.window.close())
 test('city switches inside the platform, queries the chosen coordinates, updates both feeds and persists across reloads', async () => {
