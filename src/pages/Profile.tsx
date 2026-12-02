@@ -9,6 +9,7 @@ import { ProfilePhotoGallery, ProfilePhotoGalleryEditor } from '@/components/pro
 import { removeProfilePhoto } from '@/lib/profilePhotos'
 import { CitySelect } from '@/components/profile/CitySelect'
 import { PwaInstallButton } from '@/components/PwaInstall'
+import TelegramNotifications from '@/components/profile/TelegramNotifications'
 
 const ACCEPTED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
@@ -131,6 +132,8 @@ export default function Profile() {
         </section>
 
         {isAdmin && <Link to="/admin" className="mt-4 flex min-h-12 items-center justify-between rounded-xl border border-brand-accent/20 bg-white px-4 text-sm font-bold text-brand-accent">Адміністрування ПОРУЧ <span>→</span></Link>}
+
+        <TelegramNotifications />
 
         {error && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
