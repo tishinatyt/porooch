@@ -17,6 +17,7 @@ import DemoQrPlaceholder from '@/components/DemoQrPlaceholder'
 import EventShare from '@/components/event-detail/EventShare'
 import EventVideoInvite from '@/components/video/EventVideoInvite'
 import { removeEventVideo } from '@/lib/eventVideo'
+import TelegramNotifications from '@/components/profile/TelegramNotifications'
 
 const EventMap = lazy(() => import('@/components/EventMap'))
 
@@ -270,6 +271,7 @@ export default function EventDetail() {
           <div className="border-t border-brand-border" />
           <div className="grid gap-2 sm:grid-cols-2"><EventInfoRow icon="calendar" eyebrow="Дата і час" primary={formattedDate.day} secondary={formattedDate.time} />{event.address_text && <EventInfoRow icon="pin" eyebrow="Місце" primary={event.address_text} secondary={locationSecondary} />}</div>
           <ParticipantList participants={activeParticipants} totalCount={participantCount} capacity={event.max_participants} />
+          {!demoEvent && !joinUnavailableLabel && (joined || pending || isOrganizer) && <TelegramNotifications variant="compact" />}
           {isOrganizer && event.join_mode === 'approval' && pendingRequests.length > 0 && <PendingRequestList requests={pendingRequests} processingUserId={processingUserId} onApprove={(userId) => { void handleReview(userId, 'approve') }} onReject={(userId) => { void handleReview(userId, 'reject') }} />}
           {requestError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{requestError}</div>}
           <EventRequirements gender={GENDER_LABEL[event.gender_filter] ?? event.gender_filter} age={`${event.min_age}–${event.max_age} років`} category={CATEGORY_LABEL[event.category] ?? event.category} isPublic={event.is_public} />
