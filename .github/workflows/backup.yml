@@ -1,0 +1,77 @@
+name: Database backup
+
+# Weekly encrypted copy of the Poruch database (profiles, events, chats, accounts).
+# The free Supabase plan keeps no backups at all, so this is the only copy.
+# Needs two repository secrets: SUPABASE_DB_URL (Session pooler connection string) and BACKUP_PASSPHRASE.
+# The file is encrypted before upload: artifacts of a public repository can be downloaded by anyone.
+# How to restore: docs/backup.md
+
+on:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::Backup skipped: add SUPABASE_DB_URL and BACKUP_PASSPHRASE in Settings → Secrets and variables → Actions."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          elif [ "${#PASSPHRASE}" -lt 16 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 16 characters."
+            exit 1
+          fi
+
+      - name: Install PostgreSQL 17 client
+        if: env.SKIP != '1'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump and encrypt
+        if: env.SKIP != '1'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stamp=$(date -u +%Y-%m-%d)
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          case "$DB_URL" in *sslmode=*) url="$DB_URL" ;; *\?*) url="$DB_URL&sslmode=require" ;; *) url="$DB_URL?sslmode=require" ;; esac
+          /usr/lib/postgresql/17/bin/pg_dump "$url" \
+            --format=custom --compress=9 --no-owner --no-privileges \
+            --schema=public --schema=poruch_private --schema=auth --schema=storage \
+            --file="poruch-$stamp.dump"
+          size=$(stat -c %s "poruch-$stamp.dump")
+          if [ "$size" -lt 10000 ]; then echo "::error::Dump is suspiciously small ($size bytes)"; exit 1; fi
+          printf '%s' "$PASSPHRASE" > passphrase.txt
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file passphrase.txt \
+            --symmetric --cipher-algo AES256 --output "poruch-$stamp.dump.gpg" "poruch-$stamp.dump"
+          rm -f passphrase.txt "poruch-$stamp.dump"
+          echo "Encrypted backup: $(stat -c %s "poruch-$stamp.dump.gpg") bytes"
+
+      - name: Keep the encrypted copy for 90 days
+        if: env.SKIP != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: poruch-db-${{ env.STAMP }}
+          path: poruch-${{ env.STAMP }}.dump.gpg
+          retention-days: 90
+          if-no-files-found: error

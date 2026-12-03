@@ -1,4 +1,7 @@
+type RpcClient = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<unknown> }
+
 const MAX_REPORTS_PER_PAGE = 10
+let client: RpcClient | null = null
 const sent = new Set<string>()
 let reported = 0
 
@@ -14,10 +17,9 @@ export function reportClientError(error: unknown, extraStack = '') {
     const stack = `${error instanceof Error ? error.stack ?? '' : ''}${extraStack ? `\n${extraStack}` : ''}`
     if (!message || isNoise(message, stack)) return
     const key = `${message}|${stack.split('\n')[1] ?? ''}`
-    if (sent.has(key) || reported >= MAX_REPORTS_PER_PAGE) return
+    if (!client || sent.has(key) || reported >= MAX_REPORTS_PER_PAGE) return
     sent.add(key); reported++
-    // Loaded on demand: the reporter must work (and stay importable) even where the Supabase client is not configured.
-    void import('@/lib/supabase').then(({ supabase }) => supabase.rpc('poruch_log_client_error', {
+    void Promise.resolve(client.rpc('poruch_log_client_error', {
       p_message: message.slice(0, 500),
       p_stack: stack.slice(0, 4000),
       p_url: window.location.href.slice(0, 500),
@@ -27,7 +29,9 @@ export function reportClientError(error: unknown, extraStack = '') {
   } catch { /* Reporting must never break the page. */ }
 }
 
-export function initErrorReporting() {
+/** The Supabase client is passed in (not imported) so this module stays light and importable everywhere. */
+export function initErrorReporting(rpcClient: RpcClient) {
+  client = rpcClient
   window.addEventListener('error', event => reportClientError(event.error ?? event.message))
   window.addEventListener('unhandledrejection', event => reportClientError(event.reason))
 }

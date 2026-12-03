@@ -51,8 +51,8 @@ function AppLayout() {
   const { pathname } = useLocation()
   const isCreateEvent = pathname === '/create'
   const hideNav = isCreateEvent || HIDE_NAV_PATTERNS.some((re) => re.test(pathname))
-  const isEventDetail = /^\/event\/(ingested\/)?[^/]+$/.test(pathname)
-  const isEventChat = /^\/event\/(ingested\/)?[^/]+\/chat$/.test(pathname)
+  const isEventDetail = /^\/event\/(ingested\/)?[^/]+\/?$/.test(pathname)
+  const isEventChat = /^\/event\/(ingested\/)?[^/]+\/chat\/?$/.test(pathname)
   const isEventEdit = /^\/event\/[^/]+\/edit$/.test(pathname)
   const showDesktopShell = !hideNav || isEventDetail || isEventChat || isEventEdit || isCreateEvent
 

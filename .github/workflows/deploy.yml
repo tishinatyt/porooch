@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # Refresh static afisha event pages (previews, Google) after each collection and twice a day for new approvals.
+  workflow_run:
+    workflows: ["Collect events for moderation"]
+    types: [completed]
+  schedule:
+    - cron: '41 5,17 * * *'
 
 permissions:
   contents: read
@@ -42,6 +48,14 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_GA_MEASUREMENT_ID: ${{ secrets.VITE_GA_MEASUREMENT_ID }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+
+      - name: Prerender afisha event pages
+        if: github.event_name != 'pull_request'
+        run: node scripts/prerender-events.mjs dist
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_APP_URL: https://poruch.fun/
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
