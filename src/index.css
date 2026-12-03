@@ -250,6 +250,10 @@ textarea {
 .home-card-demo-slot, .home-card-avatars { display: contents; }
 
 /* Only the category strip scrolls; the mode switch keeps its own fixed space. */
+.home-screen .home-when-strip { flex: none; min-width: 0; margin-bottom: 6px; }
+.when-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.when-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.when-fade-both { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .home-screen .home-toolbar { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }
 .home-screen .home-category-strip { flex: 1 1 0; min-width: 0; overflow: hidden; }
 .home-screen .home-toolbar [aria-label="Категорії подій"] { margin: 0; padding: 0 2px 0 0; gap: 4px; }

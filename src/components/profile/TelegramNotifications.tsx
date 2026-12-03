@@ -57,14 +57,14 @@ export default function TelegramNotifications({ variant = 'full' }: { variant?: 
         <button type="button" role="switch" aria-checked={status.enabled} disabled={busy}
           onClick={() => { void run(() => supabase.rpc('poruch_telegram_set_enabled', { p_enabled: !status.enabled }), 'Не вдалося змінити налаштування. Спробуйте ще раз.') }}
           className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-brand-border bg-white px-4 text-left text-sm font-bold text-brand-ink transition hover:border-[#229ED9]/50 disabled:cursor-wait disabled:opacity-60">
-          <span className="font-bold">Надсилати сповіщення</span>
+          <span className="text-sm font-bold">Надсилати сповіщення</span>
           <span aria-hidden="true" className={`relative h-6 w-11 flex-none rounded-full transition ${status.enabled ? 'bg-[#229ED9]' : 'bg-brand-border'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${status.enabled ? 'left-[22px]' : 'left-0.5'}`} /></span>
         </button>
         {!status.enabled && <p className="text-xs leading-5 text-brand-ink-muted">Сповіщення вимкнено. Якщо ви зупинили бота, відкрийте <a href={telegramChatLink(status.bot!)} target="_blank" rel="noopener noreferrer" className="font-bold text-[#1c8cc2] underline-offset-2 hover:underline">чат із ботом</a> і натисніть «Start».</p>}
         <button type="button" disabled={busy}
           onClick={() => { void run(() => supabase.rpc('poruch_telegram_unlink'), 'Не вдалося відключити Telegram. Спробуйте ще раз.') }}
           className="h-10 rounded-xl px-1 text-xs font-bold text-brand-ink-muted transition hover:text-red-600 disabled:cursor-wait disabled:opacity-60">
-          <span className="font-bold">Відключити Telegram</span>
+          <span className="text-xs font-bold">Відключити Telegram</span>
         </button>
       </div>}
 
@@ -123,11 +123,11 @@ export function TelegramJoinPrompt({ eventTitle, pending = false, onClose }: { e
           </>}
         <div ref={actions} className="mt-5 grid gap-2">
           {done
-            ? <button data-primary type="button" onClick={onClose} className="h-12 rounded-2xl bg-brand-accent text-sm font-extrabold text-white transition hover:bg-brand-accent-hover"><span className="font-extrabold">Чудово</span></button>
+            ? <button data-primary type="button" onClick={onClose} className="h-12 rounded-2xl bg-brand-accent text-sm font-extrabold text-white transition hover:bg-brand-accent-hover"><span className="text-sm font-extrabold">Чудово</span></button>
             : code
               ? <a data-primary href={telegramStartLink(status.bot!, code)} target="_blank" rel="noopener noreferrer" onClick={startWaiting} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#229ED9] text-sm font-extrabold text-white transition hover:bg-[#1c8cc2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#229ED9]"><PlaneIcon className="h-4 w-4" />{waiting ? 'Відкрити Telegram ще раз' : 'Підключити Telegram'}</a>
               : <span className="inline-flex h-12 items-center justify-center rounded-2xl bg-[#229ED9]/40 text-sm font-extrabold text-white">Готуємо…</span>}
-          {!done && <button type="button" onClick={later} className="h-11 rounded-2xl text-sm text-brand-ink-muted transition hover:bg-brand-bg hover:text-brand-ink"><span className="font-bold">Не зараз</span></button>}
+          {!done && <button type="button" onClick={later} className="h-11 rounded-2xl text-sm text-brand-ink-muted transition hover:bg-brand-bg hover:text-brand-ink"><span className="text-sm font-bold">Не зараз</span></button>}
         </div>
       </div>
     </section>

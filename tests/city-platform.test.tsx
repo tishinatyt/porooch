@@ -34,6 +34,7 @@ const { default: AppSidebar } = await import('../src/components/AppSidebar.tsx')
 const { default: EventDetail } = await import('../src/pages/EventDetail.tsx')
 const { CITY_STORAGE_KEY, findCity } = await import('../src/lib/cities.ts')
 const { pickCity, cityOptions } = await import('./fixtures/pickCity.ts')
+const { whenRange } = await import('../src/lib/whenFilter.ts')
 const container = document.getElementById('app')!
 let root: ReturnType<typeof createRoot>
 function Location() { const location = useLocation(); return <output>{location.pathname}{location.search}</output> }
@@ -253,6 +254,40 @@ test('create is a single entry in each responsive navigation with the new label'
     for (const link of links) assert.equal(link.textContent, 'Створити')
     assert.doesNotMatch(container.textContent!, /Додати/)
   } finally { await act(async () => root.unmount()) }
+})
+
+test('period chips narrow both feeds, survive in the address and offer a way back when empty', async () => {
+  const tomorrow = new Date(whenRange({ key: 'tomorrow' })!.from + 12 * 3600 * 1000).toISOString()
+  const later = new Date(Date.now() + 20 * 86400 * 1000).toISOString()
+  const rows = [
+    fixtureEvent({ id: 'p-tomorrow', title: 'PERSONAL_TOMORROW', event_datetime: tomorrow }),
+    fixtureEvent({ id: 'p-later', title: 'PERSONAL_LATER', event_datetime: later }),
+    fixtureEvent({ id: 'pub-tomorrow', title: 'PUBLIC_TOMORROW', event_datetime: tomorrow }),
+    fixtureEvent({ id: 'pub-later', title: 'PUBLIC_LATER', event_datetime: later }),
+  ]
+  setFixtures(rows)
+  metadata = rows.map(row => ({ id: row.id, event_type: row.id.startsWith('pub') ? 'public' : 'personal', is_public: true, join_mode: 'open', bank_enabled: false }))
+  root = createRoot(container)
+  let location = ''
+  function Spy() { const value = useLocation(); location = value.search; return null }
+  await act(async () => { root.render(<MemoryRouter><DiscoveryCityProvider><Routes><Route path="/" element={<><HomeScreen /><Spy /></>} /></Routes></DiscoveryCityProvider></MemoryRouter>) })
+  try {
+    const bar = container.querySelector('[role="group"][aria-label="Коли"]')!
+    assert.ok(bar.compareDocumentPosition(container.querySelector('.home-toolbar')!) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'period row sits above categories')
+    assert.equal(bar.querySelector('[aria-pressed="true"]')?.textContent, 'Усі')
+    assert.match(container.textContent!, /PERSONAL_LATER/)
+    await click('Завтра')
+    assert.equal(location, '?when=tomorrow')
+    assert.match(rail('personal').textContent!, /PERSONAL_TOMORROW/)
+    assert.doesNotMatch(container.textContent!, /PERSONAL_LATER|PUBLIC_LATER/)
+    assert.match(rail('public').textContent!, /PUBLIC_TOMORROW/)
+    await click('Сьогодні')
+    assert.equal(location, '?when=today')
+    assert.match(container.textContent!, /Поки нічого на сьогодні/)
+    await click('Показати найближчі події')
+    assert.equal(location, '')
+    assert.match(container.textContent!, /PERSONAL_LATER/)
+  } finally { resetFixtures(); await act(async () => root.unmount()) }
 })
 
 test('the profile card at the bottom of the sidebar opens the profile', async () => {

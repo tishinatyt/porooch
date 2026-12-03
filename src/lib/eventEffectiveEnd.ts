@@ -8,12 +8,18 @@ const kyivDateTime = new Intl.DateTimeFormat('en-CA', {
   hourCycle: 'h23',
 })
 
+/** Kyiv calendar parts of an instant. */
+export function kyivParts(date: Date) {
+  const parts = Object.fromEntries(kyivDateTime.formatToParts(date).map(part => [part.type, part.value]))
+  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day), hour: Number(parts.hour), minute: Number(parts.minute) }
+}
+
 function partsAsUtc(date: Date) {
   const parts = Object.fromEntries(kyivDateTime.formatToParts(date).map(part => [part.type, part.value]))
   return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute), Number(parts.second))
 }
 
-function kyivLocalTimeToEpoch(year: number, month: number, day: number, hour: number, minute: number, second: number) {
+export function kyivLocalTimeToEpoch(year: number, month: number, day: number, hour: number, minute: number, second: number) {
   const wallTime = Date.UTC(year, month - 1, day, hour, minute, second)
   let instant = wallTime
   // Convert the requested Kyiv wall time to UTC by correcting for the zone offset.

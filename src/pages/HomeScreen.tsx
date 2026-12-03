@@ -18,6 +18,9 @@ import { demoEventsEnabled } from '@/lib/demoEventsConfig'
 import { useMyEventsContext } from '@/contexts/MyEventsContext'
 import { eventCategoryLabel } from '@/components/home/eventLabels'
 import { HomeInstallBanner } from '@/components/PwaInstall'
+import WhenFilterBar from '@/components/home/WhenFilterBar'
+import { WHEN_ALL, filterByWhen, parseWhenParam, whenEmptyLabel, whenParamValue, type WhenFilter } from '@/lib/whenFilter'
+import { useSearchParams } from 'react-router-dom'
 
 const DiscoveryMap = lazy(() => import('@/components/home/DiscoveryMap'))
 
@@ -103,6 +106,11 @@ function asPersonalEvent(event: PublicEventData): PersonalEventData {
   }
 }
 
+/** Empty period → one tap back to every date (the nearest events come first). */
+function WhenReset({ onReset }: { onReset: () => void }) {
+  return <button type="button" onClick={onReset} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-brand-border bg-white px-4 text-xs text-brand-accent transition hover:border-brand-accent/40 hover:bg-brand-accent-soft"><span className="text-xs font-extrabold">Показати найближчі події</span></button>
+}
+
 // ── HomeScreen ────────────────────────────────────────────────────────────────
 
 export default function HomeScreen() {
@@ -117,6 +125,21 @@ export default function HomeScreen() {
   const [personalPage, setPersonalPage] = useState(1)
   const [radiusKm, setRadiusKm] = useState(5)
   const [viewMode, setViewMode] = useState<'feed' | 'map'>('feed')
+  // Period lives in the address (?when=weekend), so a filtered feed can be shared as a link.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const whenParam = searchParams.get('when')
+  const when = useMemo(() => parseWhenParam(whenParam), [whenParam])
+  const whenKey = whenParamValue(when) ?? 'all'
+  const setWhen = useCallback((next: WhenFilter) => {
+    setSearchParams(previous => {
+      const params = new URLSearchParams(previous)
+      const value = whenParamValue(next)
+      if (value) params.set('when', value); else params.delete('when')
+      return params
+    }, { replace: true })
+    setPublicPage(1); setPersonalPage(1)
+  }, [setSearchParams])
+  const byWhen = <T extends PublicEventData>(events: T[]) => filterByWhen(events, when)
   const externalFeed = useIngestedFeed(city.name, selectedCategory, searchQuery, viewMode === 'map' ? Infinity : publicPage * PAGE_SIZE)
   // The selected city controls the UI immediately, independently of network latency.
   const discoveryCenter = useMemo(() => ({ lat: city.lat, lng: city.lng }), [city.lat, city.lng])
@@ -321,7 +344,7 @@ export default function HomeScreen() {
 
   // ── Derived / filtered lists ───────────────────────────────────────────────
 
-  const eligibleDiscovery = membershipsReady && loadedCityId === city.id ? allDiscoveryEvents
+  const eligibleDiscovery = membershipsReady && loadedCityId === city.id ? byWhen(allDiscoveryEvents)
     .filter((event) => isEligible(event, profile?.age ?? undefined, profile?.gender ?? undefined, supaUser?.id))
     .filter((event) => event.distance_km === null || event.distance_km <= radiusKm)
     .filter((event) => matchesSearch(event, searchQuery)) : []
@@ -329,26 +352,27 @@ export default function HomeScreen() {
   const realPersonalEvents = eligibleDiscovery
     .filter((event) => event.event_type === 'personal')
 
-  const personalDemoFallbacks = cityDemos.filter(event => event.event_type === 'personal' && matchesSearch(event, searchQuery))
+  const whenDemos = byWhen(cityDemos)
+  const personalDemoFallbacks = whenDemos.filter(event => event.event_type === 'personal' && matchesSearch(event, searchQuery))
   const personalEvents = [...realPersonalEvents, ...personalDemoFallbacks]
     .map((event) => ({ ...event, pending_request_count: pendingRequestCountByEvent[event.id] ?? 0 }))
     .map(asPersonalEvent)
 
-  const externalEvents = externalFeed.rows.map(event => ({ ...event, distance_km: city.centerAvailable === false ? null : distanceFrom(event, city.lat, city.lng) })).filter(event => event.distance_km === null || event.distance_km <= radiusKm)
+  const externalEvents = byWhen(externalFeed.rows).map(event => ({ ...event, distance_km: city.centerAvailable === false ? null : distanceFrom(event, city.lat, city.lng) })).filter(event => event.distance_km === null || event.distance_km <= radiusKm)
 
   const realPublic = eligibleDiscovery
     .filter((event) => event.event_type === 'public')
     .filter((e) => selectedCategory === 'all' || e.category === selectedCategory)
 
-  const mapEvents = [...externalEvents, ...eligibleDiscovery, ...cityDemos.filter(event => matchesSearch(event, searchQuery))].filter((event) =>
+  const mapEvents = [...externalEvents, ...eligibleDiscovery, ...whenDemos.filter(event => matchesSearch(event, searchQuery))].filter((event) =>
     selectedCategory === 'all' || event.category === selectedCategory,
   )
 
-  const demoFallbacks = cityDemos.filter(event => event.event_type === 'public' && (selectedCategory === 'all' || event.category === selectedCategory) && matchesSearch(event, searchQuery))
+  const demoFallbacks = whenDemos.filter(event => event.event_type === 'public' && (selectedCategory === 'all' || event.category === selectedCategory) && matchesSearch(event, searchQuery))
   const filteredPublic = [...realPublic, ...externalEvents, ...demoFallbacks].sort(sortDiscovery)
     .map((event) => ({ ...event, pending_request_count: pendingRequestCountByEvent[event.id] ?? 0 }))
 
-  useEffect(() => { setPublicPage(1); setPersonalPage(1) }, [radiusKm, searchQuery])
+  useEffect(() => { setPublicPage(1); setPersonalPage(1) }, [radiusKm, searchQuery, whenKey])
 
   const shownPersonal = personalEvents.slice(0, personalPage * PAGE_SIZE)
   const hasMorePersonal = personalEvents.length > personalPage * PAGE_SIZE
@@ -388,6 +412,7 @@ export default function HomeScreen() {
       <HomeInstallBanner />
 
       <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:py-4 xl:px-4">
+        <WhenFilterBar value={when} onChange={setWhen} />
         <div className="home-toolbar">
           <div className="home-category-strip" aria-label={eventFeedText.public.categories}>
             <CategoryChips items={TABS} selected={selectedCategory} onSelect={(key) => { setSelectedCategory(key); setPublicPage(1) }} />
@@ -403,8 +428,8 @@ export default function HomeScreen() {
         {viewMode === 'feed' ? <div className="home-feeds-grid grid min-w-0 flex-1 grid-cols-1 items-start gap-6 sm:gap-7 lg:min-h-0 lg:grid-cols-[minmax(0,0.6fr)_minmax(280px,0.4fr)] lg:items-stretch lg:gap-2 xl:grid-cols-[minmax(0,0.6fr)_minmax(340px,0.4fr)] xl:gap-2.5">
           <section aria-labelledby="public-feed-title" className="home-feed-section min-w-0 rounded-[24px] border border-[#dcc7bb] bg-[#f4e6de] [--carousel-fade:#f4e6de] p-2 pb-0 shadow-[0_10px_30px_rgba(91,61,44,0.08)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col lg:p-2.5 lg:pb-0">
             {loadingDiscovery && shownPublic.length === 0 && <HomeCarousel id="public-events-loading" label={eventFeedText.public.loading} className="lg:space-y-3">{[1, 2, 3, 4].map((item) => <div role="listitem" key={item} className="h-72 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto" />)}</HomeCarousel>}
-            {!loadingDiscovery && shownPublic.length === 0 && <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : eventFeedText.public.empty}</p>{!discoveryError && selectedCategory !== 'all' && <p className="mt-1.5 text-xs text-brand-ink-muted">Спробуйте іншу категорію або збільшіть радіус.</p>}</div>}
-            {shownPublic.length > 0 && <HomeCarousel key={`${city.id}:${selectedCategory}:${radiusKm}:${searchQuery}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="public-events-carousel" label={eventFeedText.public.title} showScrollControls onReachEnd={hasMorePublic ? () => setPublicPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-2">{shownPublic.map((event) => <div role="listitem" key={event.id} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PublicEventCard event={event} isNew={event.id === newEventId} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}
+            {!loadingDiscovery && shownPublic.length === 0 && <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : when.key !== 'all' ? `Поки нічого ${whenEmptyLabel(when)}` : eventFeedText.public.empty}</p>{!discoveryError && when.key !== 'all' && <WhenReset onReset={() => setWhen(WHEN_ALL)} />}{!discoveryError && when.key === 'all' && selectedCategory !== 'all' && <p className="mt-1.5 text-xs text-brand-ink-muted">Спробуйте іншу категорію або збільшіть радіус.</p>}</div>}
+            {shownPublic.length > 0 && <HomeCarousel key={`${city.id}:${selectedCategory}:${radiusKm}:${searchQuery}:${whenKey}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="public-events-carousel" label={eventFeedText.public.title} showScrollControls onReachEnd={hasMorePublic ? () => setPublicPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-2">{shownPublic.map((event) => <div role="listitem" key={event.id} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PublicEventCard event={event} isNew={event.id === newEventId} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}
 
             {hasMorePublic && <button type="button" onClick={() => setPublicPage((page) => page + 1)} className="home-feed-more mt-4 w-full rounded-xl border border-brand-border bg-white py-3 text-sm font-bold text-brand-ink-soft transition hover:border-brand-border-strong hover:bg-brand-surface-muted">{eventFeedText.public.more} {externalFeed.more ? '' : `(${filteredPublic.length - shownPublic.length})`}</button>}
             <div className="home-feed-heading -mx-2 mt-1 flex-none rounded-b-[23px] border-t border-[#dfcec4] bg-white/28 px-3 py-2 sm:-mx-3 lg:-mx-2.5 xl:flex xl:min-h-11 xl:items-center xl:gap-2">
@@ -418,9 +443,9 @@ export default function HomeScreen() {
           <section aria-labelledby="personal-feed-title" className="home-feed-section min-w-0 rounded-[24px] border border-[#c5badc] bg-[#e4def1] [--carousel-fade:#e4def1] p-2 pb-0 shadow-[0_10px_30px_rgba(61,45,96,0.09)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col">
             {loadingDiscovery && personalEvents.length === 0 && <HomeCarousel id="personal-events-loading" label={eventFeedText.personal.loading} className="lg:space-y-3">{[1, 2, 3].map((item) => <div role="listitem" key={item} className="h-56 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto" />)}</HomeCarousel>}
             {!loadingDiscovery && personalEvents.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : eventFeedText.personal.empty}</p></div>
+              <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : when.key !== 'all' ? `Поки нічого ${whenEmptyLabel(when)}` : eventFeedText.personal.empty}</p>{!discoveryError && when.key !== 'all' && <WhenReset onReset={() => setWhen(WHEN_ALL)} />}</div>
             )}
-            {personalEvents.length > 0 && <HomeCarousel key={`${city.id}:${radiusKm}:${searchQuery}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="personal-events-carousel" label={eventFeedText.personal.title} showScrollControls onReachEnd={hasMorePersonal ? () => setPersonalPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-3.5">{shownPersonal.map((event) => <div role="listitem" key={event.eventId} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PersonalEventCard event={event} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}
+            {personalEvents.length > 0 && <HomeCarousel key={`${city.id}:${radiusKm}:${searchQuery}:${whenKey}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="personal-events-carousel" label={eventFeedText.personal.title} showScrollControls onReachEnd={hasMorePersonal ? () => setPersonalPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-3.5">{shownPersonal.map((event) => <div role="listitem" key={event.eventId} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PersonalEventCard event={event} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}
 
             {hasMorePersonal && <button type="button" onClick={() => setPersonalPage(page => page + 1)} className="home-feed-more mt-2 min-h-10 w-full rounded-xl border border-brand-border bg-white px-3 text-xs font-bold text-brand-ink-soft">{eventFeedText.personal.more} ({personalEvents.length - shownPersonal.length})</button>}
             <div className="home-feed-heading -mx-2 mt-1 flex min-h-9 flex-none items-center gap-2 rounded-b-[23px] border-t border-[#cfc4e2] bg-white/30 px-3 py-2 sm:-mx-3">
