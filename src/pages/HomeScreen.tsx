@@ -433,6 +433,7 @@ export default function HomeScreen() {
 
   return (
     <>
+      <title>{`Poruch — події та зустрічі: ${city.name}`}</title>
     <div className="home-screen relative isolate min-h-screen overflow-x-clip bg-home-bg pb-24 text-brand-ink lg:flex lg:overflow-hidden lg:h-screen lg:min-h-0 lg:flex-col lg:pb-0">
       <HomeBackgroundDecorations />
       <TopBar

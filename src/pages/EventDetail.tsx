@@ -253,6 +253,7 @@ export default function EventDetail() {
 
   return (
     <div className="min-h-screen bg-white pb-28 text-brand-ink lg:bg-brand-bg lg:pb-10">
+      <title>{`${event.title} — Poruch`}</title>
       <TopBar title={event.title} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-brand-border bg-white/95 px-2.5 backdrop-blur-xl lg:hidden">
         <button type="button" onClick={() => navigate(-1)} className="grid h-11 w-11 place-items-center rounded-xl text-brand-ink transition hover:bg-white focus-visible:outline-2 focus-visible:outline-brand-accent" aria-label="Назад"><span className="text-2xl leading-none">←</span></button>

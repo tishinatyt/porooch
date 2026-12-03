@@ -430,6 +430,7 @@ export default function CreateEvent() {
 
   return (
     <div className="min-h-screen bg-brand-bg pb-28 text-brand-ink lg:pb-10">
+      <title>{eventId ? 'Редагувати подію — Poruch' : 'Створити подію — Poruch'}</title>
       <TopBar title={eventId ? 'Редагувати подію' : 'Створити подію'} />
       <header className="sticky top-0 z-30 flex h-14 items-center border-b border-brand-border bg-white/95 px-2.5 backdrop-blur-xl lg:hidden">
         <button type="button" onClick={() => navigate(-1)} className="grid h-11 w-11 place-items-center rounded-xl text-2xl focus-visible:outline-2 focus-visible:outline-brand-accent" aria-label="Назад">←</button>
@@ -476,7 +477,7 @@ export default function CreateEvent() {
                 <div>
                   <p className={labelClass}>Категорія</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {CATEGORIES.map((category) => <button key={category.value} type="button" onClick={() => set('category', category.value)} className={`h-8 rounded-lg border px-2.5 text-[11px] font-bold transition ${form.category === category.value ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft hover:border-[#ddd6f8]'}`}>{category.emoji} {category.label}</button>)}
+                    {CATEGORIES.map((category) => <button key={category.value} type="button" onClick={() => set('category', category.value)} className={`h-9 rounded-lg border px-3 text-xs font-bold transition ${form.category === category.value ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft hover:border-[#ddd6f8]'}`}>{category.emoji} {category.label}</button>)}
                   </div>
                 </div>
                 <div className="rounded-xl bg-[#faf9fd] p-3">
@@ -531,7 +532,7 @@ export default function CreateEvent() {
                     {errors.address && <p className="mt-1.5 text-xs text-red-600">{errors.address}</p>}
                   </div>
                 </div>
-                <button type="button" onClick={useCurrentLocation} disabled={locating} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-border bg-white px-3.5 text-[11px] font-bold text-brand-accent transition hover:border-brand-accent disabled:opacity-60"><Icon name="pin" className="h-4 w-4"/>{locating ? 'Визначаємо…' : 'Використати моє місцезнаходження'}</button>
+                <button type="button" onClick={useCurrentLocation} disabled={locating} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-border bg-white px-3.5 text-xs font-bold text-brand-accent transition hover:border-brand-accent disabled:opacity-60"><Icon name="pin" className="h-4 w-4"/>{locating ? 'Визначаємо…' : 'Використати моє місцезнаходження'}</button>
                 <CreateEventMap lat={form.lat} lng={form.lng} center={city} onPick={handleMapPick} />
                 <div>{form.lat !== null && form.lng !== null ? <p className="text-[11px] font-semibold text-brand-accent">✓ Точку вибрано</p> : <p className="text-[11px] text-brand-ink-muted">Натисніть на карту, щоб вибрати точне місце.</p>}{errors.lat && <p className="mt-1 text-xs text-red-600">{errors.lat}</p>}</div>
               </div>
@@ -542,14 +543,14 @@ export default function CreateEvent() {
                 <div>
                   <label className={labelClass} htmlFor="max_participants">Кількість учасників</label>
                   <div className="flex flex-wrap gap-1.5">
-                    {CAPACITY_OPTIONS.map((capacity) => <button key={capacity} type="button" onClick={() => set('max_participants', capacity)} className={`h-9 min-w-10 rounded-lg border px-2.5 text-[11px] font-bold ${form.max_participants === capacity ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft'}`}>{capacity}</button>)}
+                    {CAPACITY_OPTIONS.map((capacity) => <button key={capacity} type="button" onClick={() => set('max_participants', capacity)} className={`h-9 min-w-10 rounded-lg border px-2.5 text-xs font-bold ${form.max_participants === capacity ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft'}`}>{capacity}</button>)}
                     <input id="max_participants" type="number" min={1} max={1000} value={form.max_participants} onChange={(event) => set('max_participants', Number(event.target.value))} aria-label="Інша кількість учасників" className="h-9 w-24 rounded-lg border border-brand-border bg-white px-3 text-xs outline-none focus:border-brand-accent" />
                   </div>
                   {errors.max_participants && <p className="mt-1.5 text-xs text-red-600">{errors.max_participants}</p>}
                 </div>
                 <div>
                   <p className={labelClass}>Стать</p>
-                  <div className="flex flex-wrap gap-1.5">{([{ value: 'any', label: 'Усі' }, { value: 'female', label: 'Жінки' }, { value: 'male', label: 'Чоловіки' }] as const).map((option) => <button key={option.value} type="button" onClick={() => set('gender_filter', option.value)} className={`h-9 rounded-lg border px-3 text-[11px] font-bold ${form.gender_filter === option.value ? 'border-brand-accent bg-brand-accent-soft text-brand-accent' : 'border-brand-border bg-white text-brand-ink-soft'}`}>{option.label}</button>)}</div>
+                  <div className="flex flex-wrap gap-1.5">{([{ value: 'any', label: 'Усі' }, { value: 'female', label: 'Жінки' }, { value: 'male', label: 'Чоловіки' }] as const).map((option) => <button key={option.value} type="button" onClick={() => set('gender_filter', option.value)} className={`h-9 rounded-lg border px-3 text-xs font-bold ${form.gender_filter === option.value ? 'border-brand-accent bg-brand-accent-soft text-brand-accent' : 'border-brand-border bg-white text-brand-ink-soft'}`}>{option.label}</button>)}</div>
                 </div>
                 <div>
                   <p className={labelClass}>Віковий діапазон</p>

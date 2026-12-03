@@ -107,6 +107,7 @@ export default function MyEvents() {
 
   return (
     <div className="min-h-screen bg-brand-bg pb-24 text-brand-ink lg:pb-10">
+      <title>Мої події — Poruch</title>
       <TopBar title="Мої події" />
       <header className="sticky top-0 z-30 flex h-14 items-center border-b border-brand-border bg-white/95 px-4 backdrop-blur-xl lg:hidden">
         <h1 className="text-sm font-extrabold">Мої події</h1>
@@ -120,7 +121,7 @@ export default function MyEvents() {
 
         <div className="scrollbar-hide mb-5 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Фільтр моїх подій">
           {TABS.map((tab) => (
-            <button key={tab.key} type="button" role="tab" aria-selected={selectedTab === tab.key} onClick={() => setSelectedTab(tab.key)} className={`h-9 flex-shrink-0 rounded-lg border px-3.5 text-[11px] font-bold transition ${selectedTab === tab.key ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft hover:border-[#ddd6f8] hover:bg-brand-accent-soft'}`}>
+            <button key={tab.key} type="button" role="tab" aria-selected={selectedTab === tab.key} onClick={() => setSelectedTab(tab.key)} className={`h-10 flex-shrink-0 rounded-lg border px-3.5 text-xs font-bold transition ${selectedTab === tab.key ? 'border-brand-accent bg-brand-accent text-white' : 'border-[#eeebf8] bg-[#f7f5fc] text-brand-ink-soft hover:border-[#ddd6f8] hover:bg-brand-accent-soft'}`}>
               {tab.label}<span className={`ml-1.5 ${selectedTab === tab.key ? 'text-white/75' : 'text-brand-ink-muted'}`}>{eventsByTab[tab.key].length}</span>
             </button>
           ))}

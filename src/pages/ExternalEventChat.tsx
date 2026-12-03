@@ -108,6 +108,7 @@ function ExternalEventChatScreen() {
 
   return (
     <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-brand-bg text-brand-ink">
+      <title>{`Чат: ${event?.title ?? 'подія'} — Poruch`}</title>
       <TopBar title={title} />
       <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-brand-border bg-white/95 px-2.5 backdrop-blur-xl lg:hidden">
         <button type="button" onClick={openDetails} aria-label="Назад" className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl text-xl hover:bg-brand-surface-muted focus-visible:outline-2 focus-visible:outline-brand-accent">←</button>

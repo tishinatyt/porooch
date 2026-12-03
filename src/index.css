@@ -12,7 +12,7 @@
   --color-brand-amber-light: #8A70FF;
   --color-brand-ink: #17171C;
   --color-brand-ink-soft: #4E4E58;
-  --color-brand-ink-muted: #777781;
+  --color-brand-ink-muted: #66666F;
   --color-brand-border: #E8E8EE;
   --color-brand-border-strong: #D8D8E1;
   --color-home-bg: #ECE9F4;
@@ -226,11 +226,22 @@ body {
   .home-doodle-sparkles { top: 5.2rem; left: 14%; width: 4rem; }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* Form controls inherit the page font, but in the base layer: size/weight utility classes on a button must win. */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+/* On touch screens text fields stay at 16px: iOS Safari zooms the page into any smaller field on focus. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 .home-card-cta {
@@ -256,6 +267,10 @@ textarea {
 .when-fade-both { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 .home-screen .home-toolbar { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }
 .home-screen .home-category-strip { flex: 1 1 0; min-width: 0; overflow: hidden; }
+/* Phones: the right edge fades so it is clear the categories scroll; extra end padding lets the last chip clear the fade. */
+@media (max-width: 1023px) {
+  .home-screen .home-category-strip > div { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+}
 .home-screen .home-toolbar [aria-label="Категорії подій"] { margin: 0; padding: 0 2px 0 0; gap: 4px; }
 .home-screen .home-toolbar [aria-label="Категорії подій"] button { height: 44px; min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11px; line-height: 14px; white-space: nowrap; }
 .home-screen .home-toolbar .home-view-switcher { flex: 0 0 auto; margin: 0; padding: 0; }
@@ -385,25 +400,26 @@ select {
     background: #b9b9c5;
   }
 }
-.onboarding-signin-action { display: inline-flex; align-items: center; justify-content: center; gap: 24px; min-height: 50px; padding: 12px 26px; border-radius: 12px; background: var(--organizer-petrol); color: white; font-size: 14px; font-weight: 800; text-decoration: none; }
-.onboarding-signin-action:hover { background: #176262; }
-.onboarding-signin-action:focus-visible { outline: 3px solid var(--organizer-amber); outline-offset: 4px; }
+.onboarding-signin-action { display: inline-flex; align-items: center; justify-content: center; gap: 24px; min-height: 50px; padding: 12px 26px; border-radius: 12px; background: var(--color-brand-accent); color: white; font-size: 14px; font-weight: 800; text-decoration: none; }
+.onboarding-signin-action:hover { background: var(--color-brand-accent-hover, #5738E8); }
+.onboarding-signin-action:focus-visible { outline: 3px solid #6846ff66; outline-offset: 4px; }
 
 /* The two hero actions share size, colour and weight: discovery and hosting are peers. */
 .landing-page > header button { font-size: 10px; font-weight: 800; line-height: 14px; white-space: nowrap; }
-.landing-hero { display: grid; gap: 28px; padding: 24px 20px; border: 1px solid #0f4c4c20; border-radius: 28px; background: #f6f1e7; color: var(--organizer-petrol); }
+/* Hero in the app's own violet palette (it used to carry the retired petrol/cream «ticket» style). */
+.landing-hero { display: grid; gap: 28px; padding: 24px 20px; border: 1px solid #6846ff26; border-radius: 28px; background: radial-gradient(circle at 92% 0%, #e2d9ff 0%, transparent 46%), linear-gradient(160deg, #ffffff 0%, #f5f1ff 58%, #ece5ff 100%); color: #23174a; box-shadow: 0 24px 60px -36px rgba(72, 44, 170, 0.45); }
 .landing-hero-eyebrow { margin: 0 0 14px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.landing-hero h1 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: clamp(30px, 4vw, 48px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
-.landing-hero-organizer { margin: 18px 0 0; padding-top: 18px; border-top: 2px dashed #0f4c4c35; font-family: 'Fraunces', Georgia, serif; font-size: clamp(23px, 2.7vw, 34px); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.landing-hero h1 { margin: 0; font-size: clamp(30px, 4vw, 50px); font-weight: 800; line-height: 1.04; letter-spacing: -.045em; text-wrap: balance; }
+.landing-hero-organizer { margin: 18px 0 0; padding-top: 18px; border-top: 2px dashed #6846ff40; font-size: clamp(21px, 2.5vw, 30px); font-weight: 700; line-height: 1.2; letter-spacing: -.03em; color: #4b33c4; text-wrap: balance; }
 .landing-hero-intro { margin-top: 14px; font-size: 13px; line-height: 1.65; }
 .landing-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
-.landing-hero-action { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 8px; border: 1px solid var(--organizer-petrol); border-radius: 12px; background: var(--organizer-petrol); color: white; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; }
-.landing-hero-action:hover { background: #176262; }
-.landing-hero-action:focus-visible { outline: 3px solid var(--organizer-amber); outline-offset: 3px; }
+.landing-hero-action { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 8px; border: 1px solid var(--color-brand-accent); border-radius: 12px; background: var(--color-brand-accent); box-shadow: 0 10px 24px -14px rgba(104, 70, 255, 0.9); color: white; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; }
+.landing-hero-action:hover { background: var(--color-brand-accent-hover, #5738E8); }
+.landing-hero-action:focus-visible { outline: 3px solid #6846ff66; outline-offset: 3px; }
 .landing-hero-note { margin-top: 12px; font-size: 10px; line-height: 1.5; }
 .landing-hero-media { position: relative; display: none; min-width: 0; }
 .landing-hero-media img { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; }
-.landing-hero-stamp { position: absolute; right: 18px; bottom: 18px; padding: 14px 20px; border: 1px dashed var(--organizer-petrol); border-radius: 10px; background: var(--organizer-amber); font-size: 12px; font-weight: 800; line-height: 1.8; transform: rotate(-4deg); }
+.landing-hero-stamp { position: absolute; right: 18px; bottom: 18px; padding: 14px 20px; border: 1px dashed #6846ff; border-radius: 10px; background: #ffffff; color: #4b33c4; font-size: 12px; font-weight: 800; line-height: 1.8; transform: rotate(-4deg); }
 @media (min-width: 768px) {
   .landing-page > header button { font-size: 12px; }
   .landing-hero { grid-template-columns: 1.1fr .9fr; gap: 32px; padding: 36px; }

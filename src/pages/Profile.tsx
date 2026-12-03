@@ -113,6 +113,7 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-brand-bg pb-24 text-brand-ink lg:pb-10">
+      <title>Мій профіль — Poruch</title>
       <TopBar title="Профіль" />
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-brand-border bg-white/95 px-4 backdrop-blur-xl lg:hidden"><h1 className="text-base font-extrabold">Профіль</h1>{!editing && <button type="button" onClick={() => setEditing(true)} className="h-9 rounded-xl px-3 text-sm font-bold text-brand-accent">Редагувати</button>}</header>
       <div className="mx-auto max-w-[960px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">

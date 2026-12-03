@@ -96,6 +96,7 @@ export default function Chats() {
 
   return (
     <div className="min-h-screen bg-brand-bg pb-24 text-brand-ink lg:pb-10">
+      <title>Повідомлення — Poruch</title>
       <TopBar title="Повідомлення" />
       <header className="sticky top-0 z-20 flex h-14 items-center border-b border-brand-border bg-white/95 px-4 backdrop-blur-xl lg:hidden">
         <h1 className="text-base font-extrabold">Повідомлення</h1>
