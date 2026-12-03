@@ -268,14 +268,26 @@ revoke all on function poruch_private.delete_my_account(),public.poruch_delete_m
 grant execute on function poruch_private.delete_my_account(),public.poruch_delete_my_account() to authenticated;
 
 -- ── 7. Прибирання ─────────────────────────────────────────────────────
-alter function public.check_and_create_match() set search_path=public,pg_temp;
-alter function public.add_organizer_as_participant() set search_path=public,pg_temp;
-alter function public.create_event_chat() set search_path=public,pg_temp;
-alter function public.event_chat_event_id(uuid) set search_path=public,pg_temp;
-
--- Таблиці MeetNow сайт не використовує: закриваємо доступ через API (самі дані лишаються).
-revoke all on public.activities,public.interests,public.matches,public.messages,public.ad_cards from anon,authenticated;
-revoke all on function public.check_and_create_match() from public,anon,authenticated;
+-- Старі функції й таблиці MeetNow є не в кожній базі, тому лише ті, що справді існують.
+do $do$
+declare r record;
+begin
+ for r in select p.oid::regprocedure as fn, p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname in ('check_and_create_match','add_organizer_as_participant','create_event_chat','event_chat_event_id')
+ loop
+  execute format('alter function %s set search_path=public,pg_temp', r.fn);
+  -- Тригер мэтчів MeetNow: сайт його не викликає.
+  if r.proname='check_and_create_match' then
+   execute format('revoke all on function %s from public,anon,authenticated', r.fn);
+  end if;
+ end loop;
+ -- Таблиці MeetNow сайт не використовує: закриваємо доступ через API (самі дані лишаються).
+ for r in select c.oid::regclass as tbl from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind in ('r','p','v') and c.relname in ('activities','interests','matches','messages','ad_cards')
+ loop
+  execute format('revoke all on table %s from anon,authenticated', r.tbl);
+ end loop;
+end $do$;
 
 -- Аватарки: у списку файлів кожен бачить лише свою папку. Публічні посилання на фото працюють як і раніше.
 drop policy if exists "avatars_public_read" on storage.objects;
