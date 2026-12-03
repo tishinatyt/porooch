@@ -239,6 +239,8 @@ export function useEvent(eventId: string) {
         : message.includes('event_unavailable') ? 'До цієї події вже не можна приєднатися'
         : message.includes('private_event') ? 'Ця подія доступна лише за запрошенням'
         : message.includes('request_rejected') ? 'Ваш попередній запит було відхилено'
+        : message.includes('age_restricted') ? 'Ця подія для іншого віку — так вирішив організатор'
+        : message.includes('gender_restricted') ? 'Ця подія для іншої аудиторії — так вирішив організатор'
         : 'Не вдалося приєднатися до події. Спробуйте ще раз'
       return { error: friendlyError, status: null }
     }

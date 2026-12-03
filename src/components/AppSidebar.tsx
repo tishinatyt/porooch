@@ -15,8 +15,9 @@ const primaryItems: { to: string; label: string; icon: IconName; primary?: boole
 const profileItem = { to: '/profile', label: 'Профіль', icon: 'user' as IconName }
 
 export default function AppSidebar() {
-  const { profile } = useAuth()
+  const { profile, supaUser, loading } = useAuth()
   const { isAdmin } = useAdmin()
+  const isGuest = !loading && !supaUser
   const { unreadCount } = useUnreadMessages()
   const { events: myEvents, loading: myEventsLoading, pendingRequestCount } = useMyEventsContext()
 
@@ -56,7 +57,10 @@ export default function AppSidebar() {
       </nav>
 
       <div className="mt-auto border-t border-brand-border pt-3">
-      <NavLink to="/profile" title="Мій профіль" className={({ isActive }) => `flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-brand-accent ${isActive ? 'bg-brand-bg' : ''}`}>
+      {isGuest ? <div className="px-2 py-1">
+        <NavLink to="/welcome" className="flex h-11 items-center justify-center rounded-xl bg-brand-accent text-sm font-extrabold text-white transition hover:bg-brand-accent-hover">Увійти</NavLink>
+        <p className="mt-2 text-center text-[11px] text-brand-ink-muted"><NavLink to="/privacy" className="hover:underline">Конфіденційність</NavLink> · <NavLink to="/terms" className="hover:underline">Умови</NavLink></p>
+      </div> : <NavLink to="/profile" title="Мій профіль" className={({ isActive }) => `flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-brand-accent ${isActive ? 'bg-brand-bg' : ''}`}>
         <div className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-brand-accent-soft">
           {profile?.avatar_url ? (
             <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
@@ -70,7 +74,7 @@ export default function AppSidebar() {
           <p className="truncate text-sm font-bold text-brand-ink">{profile?.name ?? 'Користувач'}</p>
           <p className="truncate text-xs text-brand-ink-muted">{profile?.city || 'Україна'}</p>
         </div>
-      </NavLink>
+      </NavLink>}
       </div>
     </aside>
   )

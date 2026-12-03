@@ -19,6 +19,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       try {
         const { data, error } = await supabase.rpc('poruch_is_admin')
         if (!cancelled) setAccess({ userId, allowed: !error && data === true, loading: false, error: Boolean(error) })
+        // Lets the server send this admin reports and error digests in Telegram (no-op until the SQL is applied).
+        if (!error && data === true) void Promise.resolve(supabase.rpc('poruch_admin_seen')).catch(() => {})
       } catch {
         if (!cancelled) setAccess({ userId, allowed: false, loading: false, error: true })
       }

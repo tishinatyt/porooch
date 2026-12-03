@@ -6,23 +6,33 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import BottomNav from '@/components/BottomNav'
 import HomeScreen from '@/pages/HomeScreen'
-import Profile from '@/pages/Profile'
-import EventDetail from '@/pages/EventDetail'
-import EventChat from '@/pages/EventChat'
 import ExternalEventDetail from '@/pages/ExternalEventDetail'
-import ExternalEventChat from '@/pages/ExternalEventChat'
-import Chats from '@/pages/Chats'
-import CreateEvent from '@/pages/CreateEvent'
 import AppSidebar from '@/components/AppSidebar'
-import MyEvents from '@/pages/MyEvents'
 import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext'
 import { ProfilePreviewProvider } from '@/contexts/ProfilePreviewContext'
 import { MyEventsProvider } from '@/contexts/MyEventsContext'
-import PublicProfile from '@/pages/PublicProfile'
 import { trackPageView } from '@/lib/analytics'
 import AppErrorBoundary from '@/components/AppErrorBoundary'
 
 const Admin = lazy(() => import('@/pages/Admin'))
+// Screens people reach after the feed load on demand, so the first visit downloads less.
+const Profile = lazy(() => import('@/pages/Profile'))
+const PublicProfile = lazy(() => import('@/pages/PublicProfile'))
+const EventDetail = lazy(() => import('@/pages/EventDetail'))
+const EventChat = lazy(() => import('@/pages/EventChat'))
+const ExternalEventChat = lazy(() => import('@/pages/ExternalEventChat'))
+const Chats = lazy(() => import('@/pages/Chats'))
+const CreateEvent = lazy(() => import('@/pages/CreateEvent'))
+const MyEvents = lazy(() => import('@/pages/MyEvents'))
+const LegalPage = lazy(() => import('@/pages/LegalPage'))
+
+// Open to everyone: the feed, afisha event pages and legal pages. Everything else asks to sign in first.
+const PUBLIC_PATHS = [/^\/$/, /^\/event\/ingested\/[^/]+\/?$/, /^\/(privacy|terms)\/?$/]
+export const isPublicPath = (pathname: string) => PUBLIC_PATHS.some(pattern => pattern.test(pathname))
+
+function PageFallback() {
+  return <div role="status" aria-label="Завантажуємо" className="flex min-h-[60vh] items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-brand-accent border-t-transparent" /></div>
+}
 
 // Routes with their own full-screen bottom CTA — BottomNav would cover them
 const HIDE_NAV_PATTERNS = [/^\/event\//]
@@ -46,12 +56,16 @@ function AppLayout() {
   const isEventEdit = /^\/event\/[^/]+\/edit$/.test(pathname)
   const showDesktopShell = !hideNav || isEventDetail || isEventChat || isEventEdit || isCreateEvent
 
-  return (
+  const shell = (
     <>
       {showDesktopShell && <AppSidebar />}
       <main className={showDesktopShell ? 'lg:pl-56 xl:pl-60' : ''}>
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<HomeScreen />} />
+          <Route path="/welcome" element={<Navigate to="/" replace />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/:userId" element={<PublicProfile />} />
           <Route path="/chats" element={<Chats />} />
@@ -64,10 +78,12 @@ function AppLayout() {
           <Route path="/my-events" element={<MyEvents />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
       {!hideNav && <BottomNav />}
     </>
   )
+  return isPublicPath(pathname) ? shell : <ProtectedRoute>{shell}</ProtectedRoute>
 }
 
 export default function App() {
@@ -87,15 +103,13 @@ export default function App() {
               } />
               <Route path="*" element={
                 <DiscoveryCityProvider>
-                  <ProtectedRoute>
-                    <UnreadMessagesProvider>
-                      <MyEventsProvider>
-                        <ProfilePreviewProvider>
-                          <AppLayout />
-                        </ProfilePreviewProvider>
-                      </MyEventsProvider>
-                    </UnreadMessagesProvider>
-                  </ProtectedRoute>
+                  <UnreadMessagesProvider>
+                    <MyEventsProvider>
+                      <ProfilePreviewProvider>
+                        <AppLayout />
+                      </ProfilePreviewProvider>
+                    </MyEventsProvider>
+                  </UnreadMessagesProvider>
                 </DiscoveryCityProvider>
               } />
             </Routes>

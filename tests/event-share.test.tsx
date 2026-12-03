@@ -93,9 +93,9 @@ test('native sharing sends only title and clean URL; cancel is quiet and failure
   } finally { await unmount() }
 })
 
-test('completing a new profile always opens the feed, including entry through create or a shared event', async () => {
+test('completing a new profile returns to the page that asked for it (shared event, create); the welcome page leads to the feed', async () => {
   function Form() { const location = useLocation(); return <><output>{location.pathname}</output><Onboarding /></> }
-  for (const [entry, destination] of [['/event/fixture', '/'], ['/create', '/'], ['/profile', '/']]) {
+  for (const [entry, destination] of [['/event/fixture', '/event/fixture'], ['/create', '/create'], ['/welcome', '/'], ['/', '/']]) {
     root = createRoot(container)
     await act(async () => root.render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="*" element={<Form />} /></Routes></MemoryRouter>))
     try {
@@ -121,6 +121,13 @@ test('guest organizer CTA opens sign-in at the preserved creation destination', 
     await click('УВІЙТИ З GOOGLE')
     assert.equal(googleSignIns, 1)
   } finally { guest = false; await unmount() }
+})
+
+test('which pages guests may open, and where onboarding returns', async () => {
+  const { onboardingReturnPath } = await import('../src/lib/eventLinks.ts')
+  assert.equal(onboardingReturnPath('/event/ingested/abc', '?x=1'), '/event/ingested/abc?x=1')
+  assert.equal(onboardingReturnPath('/welcome'), '/')
+  assert.equal(onboardingReturnPath('/'), '/')
 })
 
 test('OAuth return paths allow local event details and creation within the deployment base', () => {

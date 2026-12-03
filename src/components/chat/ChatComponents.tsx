@@ -1,4 +1,4 @@
-import type { FormEvent, KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Icon } from '@/components/icons'
 import ProfileAvatar from '@/components/ProfileAvatar'
 
@@ -36,15 +36,24 @@ export function MessageDateSeparator({ date }: { date: string }) {
   return <div className="my-4 flex justify-center" aria-label={date}><span className="rounded-full bg-brand-surface-muted px-3 py-1 text-[10px] font-bold text-brand-ink-muted">{date}</span></div>
 }
 
-export function MessageBubble({ message, isMine, showSender = true }: { message: ChatMessage; isMine: boolean; showSender?: boolean }) {
+export function MessageBubble({ message, isMine, showSender = true, onDelete, onReport }: { message: ChatMessage; isMine: boolean; showSender?: boolean; onDelete?: () => void; onReport?: () => void }) {
   const senderName = message.sender?.name ?? 'Учасник'
+  const [menuOpen, setMenuOpen] = useState(false)
+  const hasActions = Boolean(onDelete || onReport)
   return (
     <div className={`flex items-end gap-2 ${isMine ? 'flex-row-reverse' : ''}`}>
       {!isMine && (showSender && message.sender ? <ProfileAvatar profile={{ id: message.sender.id, name: senderName, avatar_url: message.sender.avatar_url }} className="grid h-9 w-9 flex-shrink-0 place-items-center overflow-hidden rounded-full bg-brand-accent-soft text-xs font-extrabold text-brand-accent" /> : <span className="w-9 flex-shrink-0" />)}
       <div className={`flex max-w-[76%] flex-col ${isMine ? 'items-end' : 'items-start'}`}>
         {!isMine && showSender && <span className="mb-1 px-1 text-[11px] font-bold text-brand-ink-muted">{senderName}</span>}
         <div className={`whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-sm leading-5 ${isMine ? 'rounded-br-md bg-brand-accent text-white' : 'rounded-bl-md bg-brand-surface-muted text-brand-ink'}`}>{message.content}</div>
-        <time dateTime={message.created_at} className="mt-1 px-1 text-[10px] text-brand-ink-muted">{formatMessageTime(message.created_at)}</time>
+        <div className={`mt-0.5 flex items-center gap-1 px-1 ${isMine ? 'flex-row-reverse' : ''}`}>
+          <time dateTime={message.created_at} className="text-[10px] text-brand-ink-muted">{formatMessageTime(message.created_at)}</time>
+          {hasActions && <button type="button" aria-label="Дії з повідомленням" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)} className="grid h-7 w-7 place-items-center rounded-full text-brand-ink-muted transition hover:bg-brand-surface-muted hover:text-brand-ink"><span aria-hidden="true" className="text-sm font-black leading-none">⋯</span></button>}
+        </div>
+        {menuOpen && <div role="menu" className="mt-0.5 flex gap-1 rounded-xl border border-brand-border bg-white p-1 shadow-card">
+          {onReport && <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onReport() }} className="h-8 rounded-lg px-2.5 text-brand-ink-soft transition hover:bg-brand-bg"><span className="text-xs font-bold">Поскаржитися</span></button>}
+          {onDelete && <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete() }} className="h-8 rounded-lg px-2.5 text-red-600 transition hover:bg-red-50"><span className="text-xs font-bold">Видалити</span></button>}
+        </div>}
       </div>
     </div>
   )

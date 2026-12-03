@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { onboardingReturnPath } from '@/lib/eventLinks'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BrandLogo from '@/components/BrandLogo'
 import LandingPage from '@/components/onboarding/LandingPage'
@@ -18,6 +19,7 @@ type OnboardingStep = 'landing' | 'profile' | 'interests'
 
 export default function Onboarding() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { pathname } = useLocation()
   const { supaUser, profile, signInWithGoogle, signInAnonymously, refreshProfile } = useAuth()
   const [step, setStep] = useState<OnboardingStep>(() => {
@@ -122,9 +124,9 @@ export default function Onboarding() {
       const { error: markerError } = await supabase.auth.updateUser({ data: { poruch_onboarding: 'complete' } })
       if (markerError) throw markerError
       await refreshProfile(userId)
-      // Completing a new/incomplete profile starts in the feed. Existing users
-      // bypass onboarding and retain their OAuth destination (e.g. /create).
-      navigate('/', { replace: true })
+      // Return to the page that asked for sign-in (a shared event, its chat, /create…);
+      // the welcome page itself leads to the feed.
+      navigate(onboardingReturnPath(location.pathname, location.search), { replace: true })
     } catch (finishError) {
       console.error('Interest onboarding failed', finishError)
       setError('Не вдалося зберегти інтереси. Спробуйте ще раз')

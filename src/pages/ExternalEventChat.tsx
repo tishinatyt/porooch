@@ -1,3 +1,6 @@
+import { useMessageModeration } from '@/hooks/useMessageModeration'
+import { useAdmin } from '@/contexts/AdminContext'
+import { chatSendErrorText } from '@/lib/chatDelivery'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
@@ -41,6 +44,8 @@ function ExternalEventChatScreen() {
   const { supaUser } = useAuth()
   const { uuid, event } = useIngestedEvent(id)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const moderation = useMessageModeration('afisha', setMessages)
+  const { isAdmin } = useAdmin()
   const [loading, setLoading] = useState(true)
   const [unavailable, setUnavailable] = useState(false)
   const [draft, setDraft] = useState('')
@@ -93,7 +98,7 @@ function ExternalEventChatScreen() {
     setSending(true); setSendError(null); nearBottomRef.current = true
     const { data, error } = await supabase.from(TABLE).insert({ ingested_event_id: uuid, sender_id: supaUser.id, content: content.slice(0, MESSAGE_LIMIT) }).select(SELECT).single()
     setSending(false)
-    if (error) { setSendError(chatTableMissing(error) ? t.chatUnavailable : t.chatSendFailed); return }
+    if (error) { setSendError(chatTableMissing(error) ? t.chatUnavailable : String(error.message ?? '').includes('slow_down') ? chatSendErrorText(error) : t.chatSendFailed); return }
     setDraft('')
     if (data) setMessages(current => mergeChatMessages(current, [normalizeIngestedMessage(data as unknown as Record<string, unknown>)]))
   }
@@ -118,13 +123,14 @@ function ExternalEventChatScreen() {
               const day = formatMessageDay(message.created_at)
               const showDay = !messages[index - 1] || formatMessageDay(messages[index - 1].created_at) !== day
               const showSender = showDay || messages[index - 1].sender_id !== message.sender_id
-              return <div key={message.id}>{showDay && <MessageDateSeparator date={day} />}<div className={showSender ? 'mb-2.5' : 'mb-1'}><MessageBubble message={message} isMine={message.sender_id === supaUser?.id} showSender={showSender} /></div></div>
+              return <div key={message.id}>{showDay && <MessageDateSeparator date={day} />}<div className={showSender ? 'mb-2.5' : 'mb-1'}><MessageBubble message={message} isMine={message.sender_id === supaUser?.id} showSender={showSender} onDelete={supaUser && (message.sender_id === supaUser.id || isAdmin) ? () => { void moderation.deleteMessage(message) } : undefined} onReport={supaUser && message.sender_id !== supaUser.id ? () => { void moderation.reportMessage(message) } : undefined} /></div></div>
             })}
           <div ref={bottomRef} />
           {hasNewMessages && <button type="button" onClick={() => { nearBottomRef.current = true; setHasNewMessages(false); bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }} className="sticky bottom-3 mx-auto block rounded-full bg-brand-accent px-4 py-2 text-xs font-bold text-white shadow-lg">Нові повідомлення</button>}
         </div>
         <div className="sticky bottom-0 z-20 flex-shrink-0 lg:static">
           {ended && !unavailable && <p className="border-t border-brand-border bg-white px-4 py-2 text-center text-xs text-brand-ink-muted">{t.chatReadOnly}</p>}
+{moderation.notice && <p role="status" className="border-t border-brand-border bg-white px-4 py-2 text-center text-xs font-bold text-brand-ink-soft">{moderation.notice}</p>}
           <MessageComposer value={draft} sending={sending} disabled={!supaUser || ended || unavailable || !uuid} error={sendError} maxLength={MESSAGE_LIMIT} onChange={setDraft} onSend={() => { void handleSend() }} />
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { reportClientError } from '@/lib/errorReporting'
 
 const RELOAD_KEY = 'poruch:chunk-reload-at'
 const RELOAD_GAP_MS = 60_000
@@ -40,6 +41,7 @@ export default class AppErrorBoundary extends Component<{ children: ReactNode },
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (isStaleChunkError(error) && reloadForNewRelease()) return
     console.error('Poruch crashed', error, info.componentStack)
+    reportClientError(error, info.componentStack ?? '')
   }
 
   render() {

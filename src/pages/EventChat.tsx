@@ -1,3 +1,5 @@
+import { useMessageModeration } from '@/hooks/useMessageModeration'
+import { useAdmin } from '@/contexts/AdminContext'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
@@ -45,6 +47,8 @@ function EventChatScreen() {
   const [participantUsers, setParticipantUsers] = useState<{ id: string; name?: string; avatar_url: string | null }[]>([])
   const [chatId, setChatId] = useState<string | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const moderation = useMessageModeration('event', setMessages)
+  const { isAdmin } = useAdmin()
   const [hasAccess, setHasAccess] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
   const [sendError, setSendError] = useState<string | null>(null)
@@ -227,12 +231,13 @@ function EventChatScreen() {
             const day = formatMessageDay(message.created_at)
             const showDay = !messages[index - 1] || formatMessageDay(messages[index - 1].created_at) !== day
             const showSender = showDay || !messages[index - 1] || messages[index - 1].sender_id !== message.sender_id
-            return <div key={message.id}>{showDay && <MessageDateSeparator date={day} />}<div className={showSender ? 'mb-2.5' : 'mb-1'}><MessageBubble message={message} isMine={message.sender_id === supaUser?.id} showSender={showSender} /></div></div>
+            return <div key={message.id}>{showDay && <MessageDateSeparator date={day} />}<div className={showSender ? 'mb-2.5' : 'mb-1'}><MessageBubble message={message} isMine={message.sender_id === supaUser?.id} showSender={showSender} onDelete={supaUser && (message.sender_id === supaUser.id || isAdmin) ? () => { void moderation.deleteMessage(message) } : undefined} onReport={supaUser && message.sender_id !== supaUser.id ? () => { void moderation.reportMessage(message) } : undefined} /></div></div>
           })}
           <div ref={bottomRef} />
           {hasNewMessages && <button type="button" onClick={scrollToNewest} className="sticky bottom-3 mx-auto block rounded-full bg-brand-accent px-4 py-2 text-xs font-bold text-white shadow-lg">Нові повідомлення</button>}
         </div>
         <div className="sticky bottom-0 z-20 flex-shrink-0 lg:static">
+          {moderation.notice && <p role="status" className="border-t border-brand-border bg-white px-4 py-2 text-center text-xs font-bold text-brand-ink-soft">{moderation.notice}</p>}
           {delivery.pending && <div className="border-t border-brand-border bg-white px-4 py-2 text-xs">
             {!messages.some(message => message.id === delivery.pending?.id) && <p className="break-words">{delivery.sending ? 'Надсилаємо' : 'Очікує надсилання'}: {delivery.pending.content}</p>}
             {delivery.error && <p role="alert">{delivery.error}</p>}

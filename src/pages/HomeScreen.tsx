@@ -20,7 +20,7 @@ import { eventCategoryLabel } from '@/components/home/eventLabels'
 import { HomeInstallBanner } from '@/components/PwaInstall'
 import WhenFilterBar from '@/components/home/WhenFilterBar'
 import { WHEN_ALL, filterByWhen, parseWhenParam, whenEmptyLabel, whenParamValue, type WhenFilter } from '@/lib/whenFilter'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 const DiscoveryMap = lazy(() => import('@/components/home/DiscoveryMap'))
 
@@ -106,6 +106,33 @@ function asPersonalEvent(event: PublicEventData): PersonalEventData {
   }
 }
 
+/** First screen for someone without an account: what Poruch is, and one tap to join. The feed stays right below. */
+function GuestWelcome() {
+  const { signInWithGoogle } = useAuth()
+  return <section aria-labelledby="guest-welcome-title" className="relative z-10 mx-4 mt-3 overflow-hidden rounded-[22px] bg-gradient-to-br from-brand-accent to-[#8b5cf6] px-4 py-3.5 text-white shadow-[0_18px_40px_-22px_rgba(104,70,255,0.9)] sm:mx-6 sm:px-5 sm:py-4 lg:mx-4">
+    <svg aria-hidden="true" viewBox="0 0 200 120" className="pointer-events-none absolute -right-6 -top-6 h-36 w-56 opacity-20"><circle cx="150" cy="40" r="46" fill="none" stroke="white" strokeWidth="2" strokeDasharray="5 8" /><circle cx="150" cy="40" r="18" fill="white" /></svg>
+    <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h2 id="guest-welcome-title" className="text-lg font-extrabold leading-tight tracking-[-0.02em]">Події та зустрічі поруч</h2>
+        <p className="mt-1 max-w-xl text-[13px] leading-5 text-white/85 sm:text-sm">Афіша — нижче. Профіль за хвилину, щоб іти на зустрічі й писати в чати подій.</p>
+      </div>
+      <div className="flex flex-none gap-2">
+        <Link to="/welcome" className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-[13px] font-extrabold text-brand-accent transition hover:bg-white/90 sm:h-11 sm:text-sm">Створити профіль</Link>
+        <button type="button" onClick={() => { void signInWithGoogle() }} className="inline-flex h-10 items-center rounded-xl border border-white/40 px-4 text-white transition hover:bg-white/10 sm:h-11"><span className="text-[13px] font-extrabold sm:text-sm">Увійти з Google</span></button>
+      </div>
+    </div>
+  </section>
+}
+
+/** Personal meetups are members-only; guests get an invitation instead of an empty rail. */
+function GuestMeetupsInvite() {
+  return <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1">
+    <p className="text-sm font-bold text-brand-ink">Зустрічі від людей поруч бачать учасники Poruch</p>
+    <p className="mx-auto mt-1.5 max-w-xs text-xs leading-5 text-brand-ink-muted">Кава, прогулянки, настолки, спорт — з тими, хто поруч і вам підходить.</p>
+    <Link to="/welcome" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-brand-accent px-4 text-xs font-extrabold text-white transition hover:bg-brand-accent-hover">Приєднатися</Link>
+  </div>
+}
+
 /** Empty period → one tap back to every date (the nearest events come first). */
 function WhenReset({ onReset }: { onReset: () => void }) {
   return <button type="button" onClick={onReset} className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-brand-border bg-white px-4 text-xs text-brand-accent transition hover:border-brand-accent/40 hover:bg-brand-accent-soft"><span className="text-xs font-extrabold">Показати найближчі події</span></button>
@@ -114,7 +141,9 @@ function WhenReset({ onReset }: { onReset: () => void }) {
 // ── HomeScreen ────────────────────────────────────────────────────────────────
 
 export default function HomeScreen() {
-  const { supaUser, profile } = useAuth()
+  const { supaUser, profile, loading: authLoading } = useAuth()
+  // Guests see the afisha and the map; personal meetups need an account (their data is members-only).
+  const isGuest = !authLoading && !supaUser
   const { city } = useDiscoveryCity()
   const cityDemos = useMemo(() => demoEventsEnabled() ? getCityDemoEvents(city) : [], [city])
   const { pendingRequestCountByEvent } = useMyEventsContext()
@@ -154,7 +183,11 @@ export default function HomeScreen() {
   const [newEventId, setNewEventId] = useState<string | null>(null)
 
   const fetchDiscoveryEvents = useCallback(async () => {
-    if (!supaUser) return
+    if (!supaUser) {
+      if (authLoading) return
+      setAllDiscoveryEvents([]); setMembershipsReady(true); setLoadedCityId(city.id); setLoadingDiscovery(false); setDiscoveryError(false)
+      return
+    }
     if (city.centerAvailable === false) { setAllDiscoveryEvents([]); setMembershipsReady(true); setLoadedCityId(city.id); setLoadingDiscovery(false); setDiscoveryError(false); return }
     const requestId = ++discoveryRequestId.current
     setLoadingDiscovery(true)
@@ -280,7 +313,7 @@ export default function HomeScreen() {
     setAllDiscoveryEvents(events)
     setLoadedCityId(city.id)
     setLoadingDiscovery(false)
-  }, [city.id, city.lat, city.lng, supaUser?.id])
+  }, [city.id, city.lat, city.lng, supaUser?.id, authLoading])
 
   useEffect(() => {
     setPublicPage(1)
@@ -409,7 +442,7 @@ export default function HomeScreen() {
         onRadiusChange={(value) => { setRadiusKm(value); setPublicPage(1) }}
         radiusOptions={RADIUS_OPTIONS}
       />
-      <HomeInstallBanner />
+      {isGuest ? <GuestWelcome /> : <HomeInstallBanner />}
 
       <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:py-4 xl:px-4">
         <WhenFilterBar value={when} onChange={setWhen} />
@@ -442,7 +475,8 @@ export default function HomeScreen() {
 
           <section aria-labelledby="personal-feed-title" className="home-feed-section min-w-0 rounded-[24px] border border-[#c5badc] bg-[#e4def1] [--carousel-fade:#e4def1] p-2 pb-0 shadow-[0_10px_30px_rgba(61,45,96,0.09)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col">
             {loadingDiscovery && personalEvents.length === 0 && <HomeCarousel id="personal-events-loading" label={eventFeedText.personal.loading} className="lg:space-y-3">{[1, 2, 3].map((item) => <div role="listitem" key={item} className="h-56 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto" />)}</HomeCarousel>}
-            {!loadingDiscovery && personalEvents.length === 0 && (
+            {!loadingDiscovery && personalEvents.length === 0 && isGuest && <GuestMeetupsInvite />}
+            {!loadingDiscovery && personalEvents.length === 0 && !isGuest && (
               <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : when.key !== 'all' ? `Поки нічого ${whenEmptyLabel(when)}` : eventFeedText.personal.empty}</p>{!discoveryError && when.key !== 'all' && <WhenReset onReset={() => setWhen(WHEN_ALL)} />}</div>
             )}
             {personalEvents.length > 0 && <HomeCarousel key={`${city.id}:${radiusKm}:${searchQuery}:${whenKey}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="personal-events-carousel" label={eventFeedText.personal.title} showScrollControls onReachEnd={hasMorePersonal ? () => setPersonalPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-3.5">{shownPersonal.map((event) => <div role="listitem" key={event.eventId} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PersonalEventCard event={event} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}

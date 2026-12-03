@@ -9,3 +9,8 @@ export function eventAuthRedirect(pathname: string, base: string, origin: string
   const route = pathname.startsWith(appBase) ? `/${pathname.slice(appBase.length)}` : '/'
   return new URL(`${appBase}${eventReturnPath(route).slice(1)}`, origin).toString()
 }
+
+/** After onboarding, stay on the page the person came for (a shared event, chat, create…); the welcome page leads to the feed. */
+export function onboardingReturnPath(pathname: string, search = '') {
+  return !pathname || pathname === '/' || /^\/welcome\/?$/.test(pathname) ? '/' : `${pathname}${search}`
+}

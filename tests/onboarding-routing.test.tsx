@@ -47,7 +47,7 @@ async function unmount() { await act(async () => root.unmount()) }
 async function click(label: string) { await act(async () => { const b = [...container.querySelectorAll('button')].find(b => b.textContent === label); assert.ok(b, label); b.click() }) }
 after(() => dom.window.close())
 
-test('new OAuth profile created from /create completes both steps into the platform feed', async () => {
+test('new OAuth profile created from /create completes both steps and lands in the create form it asked for', async () => {
   reset(true); await mount('/create')
   try {
     await pickCity(container, 'Київ', 'киев')
@@ -56,9 +56,8 @@ test('new OAuth profile created from /create completes both steps into the platf
     assert.equal(savedProfile.name, 'New User')
     assert.deepEqual(savedProfile.interests, ['Кава', 'Прогулянки'])
     assert.equal(auth.supaUser.user_metadata.poruch_onboarding, 'complete')
-    assert.equal(container.querySelector('output')!.textContent, '/')
-    assert.match(container.textContent!, /PLATFORM FEED/)
-    assert.doesNotMatch(container.textContent!, /CREATE FORM/)
+    assert.equal(container.querySelector('output')!.textContent, '/create')
+    assert.match(container.textContent!, /CREATE FORM/)
   } finally { await unmount() }
 })
 

@@ -68,9 +68,9 @@ async function deliver(target: string) {
       if (existing.error || existing.data?.content !== message.content) throw existing.error ?? error
     }
     update(target, { pending: null, sending: false, error: null, sentVersion: getChatDelivery(target).sentVersion + 1 })
-  } catch {
+  } catch (sendError) {
     // Keep the exact payload/UUID for an explicit retry, including after remount.
-    update(target, { sending: false, error: 'Не вдалося підтвердити надсилання. Повторіть спробу' })
+    update(target, { sending: false, error: chatSendErrorText(sendError) })
   }
 }
 
@@ -83,3 +83,9 @@ export function sendChatDraft(target: string, chatId: string, userId: string) {
 }
 
 export function retryChatDelivery(target: string) { return deliver(target) }
+
+/** The server limits chats to 6 messages a minute and 60 an hour; say so instead of «try again». */
+export function chatSendErrorText(error: unknown) {
+  const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : ''
+  return message.includes('slow_down') ? 'Забагато повідомлень поспіль — зачекайте хвилину й надішліть ще раз' : 'Не вдалося підтвердити надсилання. Повторіть спробу'
+}

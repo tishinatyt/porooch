@@ -10,6 +10,7 @@ import { removeProfilePhoto } from '@/lib/profilePhotos'
 import { CitySelect } from '@/components/profile/CitySelect'
 import { PwaInstallButton } from '@/components/PwaInstall'
 import TelegramNotifications from '@/components/profile/TelegramNotifications'
+import DeleteAccount from '@/components/profile/DeleteAccount'
 
 const ACCEPTED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
@@ -155,6 +156,8 @@ export default function Profile() {
         </div>}
 
         <button type="button" onClick={() => { void signOut() }} className="mt-4 h-11 w-full rounded-xl border border-brand-border bg-white text-sm font-bold text-brand-ink-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600">Вийти</button>
+        {supaUser && <DeleteAccount userId={supaUser.id} onDeleted={signOut} />}
+        <p className="mt-4 text-center text-[11px] text-brand-ink-muted"><Link to="/privacy" className="underline-offset-2 hover:underline">Політика конфіденційності</Link> · <Link to="/terms" className="underline-offset-2 hover:underline">Умови користування</Link></p>
       </div>
     </div>
   )

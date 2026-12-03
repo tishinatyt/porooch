@@ -21,3 +21,10 @@ test('a crashing screen shows «Щось пішло не так» with a reload 
     assert.equal(container.querySelector('button')?.textContent, 'Оновити сторінку')
   } finally { await act(async () => root.unmount()); console.error = quiet }
 })
+
+test('error log skips browser noise and does not repeat the same error', async () => {
+  const { isNoise } = await import('../src/lib/errorReporting.ts')
+  assert.equal(isNoise('ResizeObserver loop completed with undelivered notifications.'), true)
+  assert.equal(isNoise('TypeError: x', 'at chrome-extension://abc/content.js:1'), true)
+  assert.equal(isNoise('TypeError: Cannot read properties of undefined (reading \'id\')', 'at HomeScreen (index.js:1)'), false)
+})

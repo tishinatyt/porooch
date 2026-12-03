@@ -290,6 +290,26 @@ test('period chips narrow both feeds, survive in the address and offer a way bac
   } finally { resetFixtures(); await act(async () => root.unmount()) }
 })
 
+test('guests browse the feed: welcome block, afisha, an invitation instead of members-only meetups, no private queries', async () => {
+  const saved = auth.supaUser
+  ;(auth as any).supaUser = null
+  showDemoEvents = false
+  queries.length = 0
+  await mount()
+  try {
+    assert.match(container.textContent!, /Події та зустрічі поруч/)
+    assert.ok(container.querySelector('a[href="/welcome"]'), 'sign-up link is offered')
+    assert.match(rail('personal')?.textContent ?? container.textContent!, /Зустрічі від людей поруч бачать учасники Poruch/)
+    assert.equal(queries.length, 0, 'members-only RPC is not called for guests')
+    assert.doesNotMatch(container.textContent!, /Оновлюємо події/)
+  } finally { (auth as any).supaUser = saved; showDemoEvents = true; await act(async () => root.unmount()) }
+})
+
+test('signed-in people do not see the guest welcome', async () => {
+  await mount()
+  try { assert.doesNotMatch(container.textContent!, /Події та зустрічі поруч/) } finally { await act(async () => root.unmount()) }
+})
+
 test('the profile card at the bottom of the sidebar opens the profile', async () => {
   root = createRoot(container)
   await act(async () => root.render(<MemoryRouter><AppSidebar /></MemoryRouter>))

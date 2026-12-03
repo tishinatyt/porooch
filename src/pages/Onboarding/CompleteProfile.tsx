@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { onboardingReturnPath } from '@/lib/eventLinks'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Gender } from '@/types'
@@ -10,6 +11,7 @@ import { CitySelect } from '@/components/profile/CitySelect'
 
 export default function CompleteProfile() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { supaUser, refreshProfile } = useAuth()
   const [step, setStep] = useState(2)
   const [name, setName] = useState(supaUser?.user_metadata?.full_name?.trim() ?? '')
@@ -65,7 +67,7 @@ export default function CompleteProfile() {
     }
     await refreshProfile()
     setSaving(false)
-    navigate('/', { replace: true })
+    navigate(onboardingReturnPath(location.pathname, location.search), { replace: true })
   }
 
   return (
