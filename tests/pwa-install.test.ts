@@ -27,3 +27,17 @@ test('interface text is real Ukrainian, never \\u escapes that JSX would print l
   assert.deepEqual(escaped, [])
   assert.match(installer, /Poruch завжди поруч — встановіть застосунок/)
 })
+
+test('a missing file of an old release reloads the page once, not in a loop', async () => {
+  const { isStaleChunkError, reloadForNewRelease } = await import('../src/components/AppErrorBoundary.tsx')
+  assert.equal(isStaleChunkError(new TypeError('Failed to fetch dynamically imported module: https://poruch.fun/assets/Admin-x.js')), true)
+  assert.equal(isStaleChunkError(new Error('Cannot read properties of undefined')), false)
+  const store = new Map<string, string>()
+  const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value) } }
+  let reloads = 0
+  const reload = () => { reloads++ }
+  assert.equal(reloadForNewRelease(storage, 1_000_000, reload), true)
+  assert.equal(reloadForNewRelease(storage, 1_030_000, reload), false, 'second failure within a minute shows the error screen instead')
+  assert.equal(reloadForNewRelease(storage, 1_100_000, reload), true)
+  assert.equal(reloads, 2)
+})

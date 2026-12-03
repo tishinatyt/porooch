@@ -20,6 +20,7 @@ import { ProfilePreviewProvider } from '@/contexts/ProfilePreviewContext'
 import { MyEventsProvider } from '@/contexts/MyEventsContext'
 import PublicProfile from '@/pages/PublicProfile'
 import { trackPageView } from '@/lib/analytics'
+import AppErrorBoundary from '@/components/AppErrorBoundary'
 
 const Admin = lazy(() => import('@/pages/Admin'))
 
@@ -73,6 +74,7 @@ export default function App() {
   return (
     <>
       <div className="app-fixed-background" aria-hidden="true" />
+      <AppErrorBoundary>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <RouteAnalytics />
         <AuthProvider>
@@ -100,6 +102,7 @@ export default function App() {
           </AdminProvider>
         </AuthProvider>
       </BrowserRouter>
+      </AppErrorBoundary>
     </>
   )
 }
