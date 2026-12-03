@@ -30,8 +30,8 @@ jobs:
           if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
             echo "::warning::Backup skipped: add SUPABASE_DB_URL and BACKUP_PASSPHRASE in Settings → Secrets and variables → Actions."
             echo "SKIP=1" >> "$GITHUB_ENV"
-          elif [ "${#PASSPHRASE}" -lt 16 ]; then
-            echo "::error::BACKUP_PASSPHRASE must be at least 16 characters."
+          elif [ "${#PASSPHRASE}" -lt 6 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 6 characters."
             exit 1
           fi
 
@@ -63,7 +63,8 @@ jobs:
           if [ "$size" -lt 10000 ]; then echo "::error::Dump is suspiciously small ($size bytes)"; exit 1; fi
           printf '%s' "$PASSPHRASE" > passphrase.txt
           gpg --batch --yes --pinentry-mode loopback --passphrase-file passphrase.txt \
-            --symmetric --cipher-algo AES256 --output "poruch-$stamp.dump.gpg" "poruch-$stamp.dump"
+            --symmetric --cipher-algo AES256 \
+            --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 --output "poruch-$stamp.dump.gpg" "poruch-$stamp.dump"
           rm -f passphrase.txt "poruch-$stamp.dump"
           echo "Encrypted backup: $(stat -c %s "poruch-$stamp.dump.gpg") bytes"
 

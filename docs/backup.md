@@ -16,7 +16,7 @@ GitHub Actions (`.github/workflows/backup.yml`) вивантажує базу, �
    сайт і збір афіші цей пароль не використовують).
 2. GitHub → репозиторій **porooch** → **Settings → Secrets and variables → Actions → New repository secret**:
    - `SUPABASE_DB_URL` — рядок із кроку 1;
-   - `BACKUP_PASSPHRASE` — довгий пароль для шифрування (від 16 символів). **Збережіть його окремо**:
+   - `BACKUP_PASSPHRASE` — пароль для шифрування (від 6 символів; що довший, то надійніше — файли копій публічного репозиторію може скачати будь-хто). **Збережіть його окремо**:
      без нього копію не розшифрувати.
 3. **Actions → Database backup → Run workflow** — перевірити, що перша копія зʼявилась.
 
