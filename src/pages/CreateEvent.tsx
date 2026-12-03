@@ -432,7 +432,7 @@ export default function CreateEvent() {
     <div className="min-h-screen bg-brand-bg pb-28 text-brand-ink lg:pb-10">
       <title>{eventId ? 'Редагувати подію — Poruch' : 'Створити подію — Poruch'}</title>
       <TopBar title={eventId ? 'Редагувати подію' : 'Створити подію'} />
-      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-brand-border bg-white/95 px-2.5 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-brand-border bg-white px-2.5 lg:hidden">
         <button type="button" onClick={() => navigate(-1)} className="grid h-11 w-11 place-items-center rounded-xl text-2xl focus-visible:outline-2 focus-visible:outline-brand-accent" aria-label="Назад">←</button>
         <p className="ml-1 text-sm font-extrabold">{eventId ? 'Редагувати подію' : 'Створити подію'}</p>
       </header>
@@ -709,7 +709,7 @@ export default function CreateEvent() {
           </div>
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(23,23,28,0.06)] backdrop-blur-xl lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-white px-4 py-3 shadow-[0_-8px_30px_rgba(23,23,28,0.06)] lg:hidden">
           <button type="submit" disabled={submitting || coverPreparing || videoBusy} className="mx-auto block h-13 w-full max-w-lg rounded-xl bg-brand-accent text-sm font-extrabold text-white disabled:cursor-wait disabled:opacity-60">{submitting ? 'Зберігаємо...' : eventId ? 'Зберегти зміни' : 'Створити подію'}</button>
         </div>
         </fieldset>

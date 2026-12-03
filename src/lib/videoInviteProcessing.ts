@@ -50,6 +50,29 @@ export async function inspectVideo(file: File) {
   } finally { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url) }
 }
 
+type FrameVideo = HTMLVideoElement & {
+  requestVideoFrameCallback?: (callback: () => void) => number
+  cancelVideoFrameCallback?: (handle: number) => void
+}
+
+/**
+ * Calls `draw` once per decoded video frame. A 30 fps clip on a 90–120 Hz phone screen would otherwise be
+ * redrawn and re-captured 3–4 times per frame, which is what made the page stutter while preparing a video.
+ * Falls back to animation frames when the browser has no per-frame callback or stops delivering it.
+ */
+export function videoFrameLoop(video: HTMLVideoElement, draw: () => void, fallbackAfterMs = 300) {
+  const target = video as FrameVideo
+  let byVideo = typeof target.requestVideoFrameCallback === 'function'
+  let handle = 0, stopped = false, watchdog = 0
+  const arm = () => { clearTimeout(watchdog); if (byVideo) watchdog = window.setTimeout(() => { if (stopped) return; target.cancelVideoFrameCallback?.(handle); byVideo = false; tick() }, fallbackAfterMs) }
+  const schedule = () => { if (stopped) return; handle = byVideo ? target.requestVideoFrameCallback!(tick) : requestAnimationFrame(tick); arm() }
+  function tick() { if (stopped) return; draw(); schedule() }
+  return {
+    start: schedule,
+    stop() { stopped = true; clearTimeout(watchdog); if (byVideo) target.cancelVideoFrameCallback?.(handle); else cancelAnimationFrame(handle) },
+  }
+}
+
 export async function processVideoInvite(file: File, start: number, posterTime: number, progress: (value: number) => void, signal: AbortSignal): Promise<PreparedVideo> {
   const mime = typeof MediaRecorder === 'undefined' ? null : recorderType(type => MediaRecorder.isTypeSupported(type))
   const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -58,8 +81,8 @@ export async function processVideoInvite(file: File, start: number, posterTime: 
   const audio = new Audio()
   const video = document.createElement('video'), canvas = document.createElement('canvas')
   const url = URL.createObjectURL(file)
-  let stream: MediaStream | undefined, recorder: MediaRecorder | undefined, frame = 0
-  let stopTimer = 0, interrupted = false
+  let stream: MediaStream | undefined, recorder: MediaRecorder | undefined, loop: ReturnType<typeof videoFrameLoop> | undefined
+  let stopTimer = 0, interrupted = false, shown = -1
   video.playsInline = true; video.preload = 'auto'; video.crossOrigin = 'anonymous'
   video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0'
   document.body.append(video)
@@ -95,14 +118,16 @@ export async function processVideoInvite(file: File, start: number, posterTime: 
     const draw = () => {
       if (signal.aborted || document.hidden) { stop(); return }
       ctx.drawImage(video, 0, 0, size.width, size.height)
-      progress(Math.min(99, Math.round((video.currentTime - start) / seconds * 100)))
-      if (video.currentTime >= start + seconds - 0.06 || video.ended) stop()
-      else frame = requestAnimationFrame(draw)
+      // Whole percents only: the progress bar re-renders a few dozen times instead of on every frame.
+      const percent = Math.min(99, Math.round((video.currentTime - start) / seconds * 100))
+      if (percent !== shown) { shown = percent; progress(percent) }
+      if (video.currentTime >= start + seconds - 0.06 || video.ended) { loop?.stop(); stop() }
     }
     signal.addEventListener('abort', stop, { once: true }); document.addEventListener('visibilitychange', onHidden)
     video.onended = stop
     stopTimer = window.setTimeout(stop, (seconds + 2) * 1000)
     draw()
+    if (recorder.state === 'recording') { loop = videoFrameLoop(video, draw); loop.start() }
     const blob = await finished
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
     if (interrupted || document.hidden) throw new Error(t.background)
@@ -115,7 +140,7 @@ export async function processVideoInvite(file: File, start: number, posterTime: 
     progress(100)
     return { blob, poster, durationMs, extension }
   } finally {
-    clearTimeout(stopTimer); cancelAnimationFrame(frame); signal.removeEventListener('abort', stop); document.removeEventListener('visibilitychange', onHidden)
+    clearTimeout(stopTimer); loop?.stop(); signal.removeEventListener('abort', stop); document.removeEventListener('visibilitychange', onHidden)
     stop(); stream?.getTracks().forEach(track => track.stop()); video.removeAttribute('src'); video.load(); video.remove(); URL.revokeObjectURL(url); await audio.close().catch(() => {})
   }
 }

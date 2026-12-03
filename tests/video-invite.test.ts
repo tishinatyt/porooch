@@ -1,7 +1,7 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { validateVideoDuration, validateVideoSize, videoDimensions, recorderType, VIDEO_MAX_BYTES } from '../src/lib/videoInviteProcessing.ts'
+import { validateVideoDuration, validateVideoSize, videoDimensions, recorderType, videoFrameLoop, VIDEO_MAX_BYTES } from '../src/lib/videoInviteProcessing.ts'
 
 test('video duration: finite positive duration up to exactly ten seconds', () => {
   for (const ms of [1, 9500, 10000]) assert.doesNotThrow(() => validateVideoDuration(ms))
@@ -31,4 +31,35 @@ test('manual SQL is identical and protects storage plus event metadata', () => {
   assert.match(sql, /is distinct from p_expected_path/)
   assert.match(sql, /public\.is_event_participant\(e.id\)/)
   assert.doesNotMatch(sql, /tow_leads|svoya_/)
+})
+
+test('preparing a video draws once per decoded frame, not once per screen refresh', () => {
+  const frames: (() => void)[] = []
+  const animation: (() => void)[] = []
+  Object.assign(globalThis, { window: globalThis, requestAnimationFrame: (cb: () => void) => animation.push(cb), cancelAnimationFrame: () => {} })
+  const video = { requestVideoFrameCallback: (cb: () => void) => frames.push(cb), cancelVideoFrameCallback: () => {} } as unknown as HTMLVideoElement
+  let draws = 0
+  const loop = videoFrameLoop(video, () => { draws++ }, 10_000)
+  loop.start()
+  for (let i = 0; i < 3; i++) frames.shift()!()
+  assert.equal(draws, 3, 'one draw per video frame')
+  assert.equal(animation.length, 0, 'no screen-refresh redraws while video frames arrive')
+  loop.stop()
+  frames.shift()?.()
+  assert.equal(draws, 3, 'nothing is drawn after stop')
+})
+
+test('preparing a video falls back to screen refresh when frame callbacks stop arriving', async () => {
+  const animation: (() => void)[] = []
+  Object.assign(globalThis, { window: globalThis, requestAnimationFrame: (cb: () => void) => animation.push(cb), cancelAnimationFrame: () => {} })
+  const video = { requestVideoFrameCallback: () => 1, cancelVideoFrameCallback: () => {} } as unknown as HTMLVideoElement
+  let draws = 0
+  const loop = videoFrameLoop(video, () => { draws++ }, 5)
+  loop.start()
+  await new Promise(resolve => setTimeout(resolve, 30))
+  assert.equal(draws, 1, 'drew right away instead of waiting for a frame that never comes')
+  assert.equal(animation.length, 1, 'then continues on animation frames')
+  animation.shift()!()
+  assert.equal(draws, 2)
+  loop.stop()
 })
