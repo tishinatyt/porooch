@@ -185,6 +185,21 @@ test('afisha comes first, one filter console narrows both feeds by category, and
   } finally { resetFixtures(); await act(async () => root.unmount()) }
 })
 
+test('phones show one feed at a time: the switch picks it, shows counts and remembers the choice', async () => {
+  setMixedFixtures(); window.localStorage.removeItem('poruch:home-feed'); await mount()
+  try {
+    const sections = () => Object.fromEntries([...container.querySelectorAll('section[aria-labelledby]')].map(s => [s.getAttribute('aria-labelledby'), s.getAttribute('data-mobile-active')]))
+    const switcher = container.querySelector('[aria-label="Яку стрічку показати"]')!
+    assert.ok(switcher, 'feed switch is rendered')
+    assert.deepEqual([...switcher.querySelectorAll('button')].map(b => b.getAttribute('aria-pressed')), ['true', 'false'])
+    assert.deepEqual(sections(), { 'public-feed-title': 'true', 'personal-feed-title': 'false' })
+    assert.match(switcher.textContent!, /Публічні\d+Особисті\d+/, 'both tabs show how many events they hold')
+    await act(async () => { [...switcher.querySelectorAll('button')].find(b => b.textContent!.startsWith('Особисті'))!.click() })
+    assert.deepEqual(sections(), { 'public-feed-title': 'false', 'personal-feed-title': 'true' })
+    assert.equal(window.localStorage.getItem('poruch:home-feed'), 'personal')
+  } finally { window.localStorage.removeItem('poruch:home-feed'); resetFixtures(); await act(async () => root.unmount()) }
+})
+
 test('demo-disabled home and map show only real data and honest empty states', async () => {
   showDemoEvents = false
   setFixtures([])

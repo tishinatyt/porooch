@@ -100,6 +100,26 @@ export function ViewSwitch({ value, onChange }: { value: 'feed' | 'map'; onChang
   )
 }
 
+export type HomeFeedKind = 'public' | 'personal'
+
+/** Phones show one feed at a time: this switch picks it and shows how many events each one holds. */
+export function FeedSwitch({ value, onChange, counts }: { value: HomeFeedKind; onChange: (next: HomeFeedKind) => void; counts: Record<HomeFeedKind, number | null> }) {
+  const track = useRef<HTMLDivElement>(null)
+  const thumb = useSegmentThumb(track, value)
+  const options = [{ key: 'public', label: 'Публічні' }, { key: 'personal', label: 'Особисті' }] as const
+  return (
+    <div ref={track} className="home-feed-switch seg-track sm:hidden" role="group" aria-label="Яку стрічку показати">
+      <span className="seg-thumb" style={thumb} aria-hidden="true" />
+      {options.map(option => (
+        <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className="seg-option feed-switch-option">
+          {option.label}
+          {counts[option.key] !== null && <span className="feed-switch-count" aria-label={`${counts[option.key]} подій`}>{counts[option.key]}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function RadiusPill({ value, options, onChange }: { value: number; options: { value: number; label: string }[]; onChange: (next: number) => void }) {
   const current = options.find(option => option.value === value)?.label ?? `${value} км`
   return (

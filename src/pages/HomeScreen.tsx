@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useDiscoveryCity } from '@/contexts/DiscoveryCityContext'
 import TopBar from '@/components/TopBar'
 import { PersonalEventCard, PublicEventCard } from '@/components/home/HomeEventCards'
-import { CategoryChips, RadiusPill, ResetFilters, ViewSwitch } from '@/components/home/HomeControls'
+import { CategoryChips, FeedSwitch, RadiusPill, ResetFilters, ViewSwitch, type HomeFeedKind } from '@/components/home/HomeControls'
 import HomeCarousel from '@/components/home/HomeCarousel'
 import HomeBackgroundDecorations from '@/components/home/HomeBackgroundDecorations'
 import type { PersonalEventData, PublicEventData } from '@/components/home/types'
@@ -43,6 +43,12 @@ const TABS = [
 const PAGE_SIZE = 10
 
 const DEFAULT_RADIUS_KM = 5
+const FEED_STORAGE_KEY = 'poruch:home-feed'
+
+/** The feed a phone shows first: the viewer's last choice, otherwise the afisha. */
+function storedFeed(): HomeFeedKind {
+  try { return window.localStorage.getItem(FEED_STORAGE_KEY) === 'personal' ? 'personal' : 'public' } catch { return 'public' }
+}
 const RADIUS_OPTIONS = [
   { value: 1,  label: '1 км' },
   { value: 3,  label: '3 км' },
@@ -159,6 +165,11 @@ export default function HomeScreen() {
   const [publicPage, setPublicPage] = useState(1)
   const [personalPage, setPersonalPage] = useState(1)
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM)
+  const [mobileFeed, setMobileFeedState] = useState<HomeFeedKind>(storedFeed)
+  const setMobileFeed = (next: HomeFeedKind) => {
+    setMobileFeedState(next)
+    try { window.localStorage.setItem(FEED_STORAGE_KEY, next) } catch { /* private mode: keep it for this visit only */ }
+  }
   const [viewMode, setViewMode] = useState<'feed' | 'map'>('feed')
   // Period lives in the address (?when=weekend), so a filtered feed can be shared as a link.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -462,8 +473,9 @@ export default function HomeScreen() {
         {loadingDiscovery && <p role="status" className="mb-2 text-xs text-brand-ink-muted">Оновлюємо події: {city.name}…</p>}
         {discoveryError && <p role="alert" className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">Не вдалося завантажити події. Спробуйте ще раз. <button type="button" onClick={() => void fetchDiscoveryEvents()} className="font-bold underline">Повторити</button></p>}
 
+        {viewMode === 'feed' && <FeedSwitch value={mobileFeed} onChange={setMobileFeed} counts={{ public: loadingDiscovery ? null : filteredPublic.length, personal: loadingDiscovery ? null : personalEvents.length }} />}
         {viewMode === 'feed' ? <div className="home-feeds-grid grid min-w-0 flex-1 grid-cols-1 items-start gap-6 sm:gap-7 lg:min-h-0 lg:grid-cols-[minmax(0,0.6fr)_minmax(280px,0.4fr)] lg:items-stretch lg:gap-2 xl:grid-cols-[minmax(0,0.6fr)_minmax(340px,0.4fr)] xl:gap-2.5">
-          <section aria-labelledby="public-feed-title" className="home-feed-section min-w-0 rounded-[24px] border border-[#dcc7bb] bg-[#f4e6de] [--carousel-fade:#f4e6de] p-2 pb-0 shadow-[0_10px_30px_rgba(91,61,44,0.08)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col lg:p-2.5 lg:pb-0">
+          <section aria-labelledby="public-feed-title" data-mobile-active={mobileFeed === 'public'} className="home-feed-section min-w-0 rounded-[24px] border border-[#dcc7bb] bg-[#f4e6de] [--carousel-fade:#f4e6de] p-2 pb-0 shadow-[0_10px_30px_rgba(91,61,44,0.08)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col lg:p-2.5 lg:pb-0">
             {loadingDiscovery && shownPublic.length === 0 && <HomeCarousel id="public-events-loading" label={eventFeedText.public.loading} className="lg:space-y-3">{[1, 2, 3, 4].map((item) => <div role="listitem" key={item} className="h-72 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto" />)}</HomeCarousel>}
             {!loadingDiscovery && shownPublic.length === 0 && <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : when.key !== 'all' ? `Поки нічого ${whenEmptyLabel(when)}` : eventFeedText.public.empty}</p>{!discoveryError && when.key !== 'all' && <WhenReset onReset={() => setWhen(WHEN_ALL)} />}{!discoveryError && when.key === 'all' && filtersActive && <FiltersReset onReset={resetFilters} />}</div>}
             {shownPublic.length > 0 && <HomeCarousel key={`${city.id}:${selectedCategory}:${radiusKm}:${searchQuery}:${whenKey}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="public-events-carousel" label={eventFeedText.public.title} showScrollControls onReachEnd={hasMorePublic ? () => setPublicPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-2">{shownPublic.map((event) => <div role="listitem" key={event.id} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PublicEventCard event={event} isNew={event.id === newEventId} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}
@@ -477,7 +489,7 @@ export default function HomeScreen() {
             </div>
           </section>
 
-          <section aria-labelledby="personal-feed-title" className="home-feed-section min-w-0 rounded-[24px] border border-[#c5badc] bg-[#e4def1] [--carousel-fade:#e4def1] p-2 pb-0 shadow-[0_10px_30px_rgba(61,45,96,0.09)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col">
+          <section aria-labelledby="personal-feed-title" data-mobile-active={mobileFeed === 'personal'} className="home-feed-section min-w-0 rounded-[24px] border border-[#c5badc] bg-[#e4def1] [--carousel-fade:#e4def1] p-2 pb-0 shadow-[0_10px_30px_rgba(61,45,96,0.09)] sm:p-3 sm:pb-0 lg:flex lg:min-h-0 lg:flex-col">
             {loadingDiscovery && personalEvents.length === 0 && <HomeCarousel id="personal-events-loading" label={eventFeedText.personal.loading} className="lg:space-y-3">{[1, 2, 3].map((item) => <div role="listitem" key={item} className="h-56 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto" />)}</HomeCarousel>}
             {!loadingDiscovery && personalEvents.length === 0 && isGuest && <GuestMeetupsInvite />}
             {!loadingDiscovery && personalEvents.length === 0 && !isGuest && (

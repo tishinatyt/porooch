@@ -53,6 +53,23 @@ export default function HomeCarousel({ id, label, children, className = '', show
     }
   }
 
+  // Phones stack the cards and the page scrolls, so the rail never reaches its own end:
+  // load the next batch when its last card comes near the bottom of the screen instead.
+  useEffect(() => {
+    const element = scrollRef.current
+    const last = element?.lastElementChild
+    if (!element || !last || !onReachEnd || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver((entries) => {
+      if (window.innerWidth >= 640 || !entries.some(entry => entry.isIntersecting)) return
+      const count = element.children.length
+      if (requestedCountRef.current === count) return
+      requestedCountRef.current = count
+      onReachEnd()
+    }, { rootMargin: '0px 0px 400px 0px' })
+    observer.observe(last)
+    return () => observer.disconnect()
+  }, [children, onReachEnd])
+
   const updateScrollState = useCallback(() => {
     const element = scrollRef.current
     if (!element) return
