@@ -260,26 +260,192 @@ body {
 
 .home-card-demo-slot, .home-card-avatars { display: contents; }
 
-/* Only the category strip scrolls; the mode switch keeps its own fixed space. */
-.home-screen .home-when-strip { flex: none; min-width: 0; margin-bottom: 6px; }
+/* ── Home filters: one console, read left to right — when, how far, what, how to view. ── */
+.home-screen .home-filter-console {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "when reset radius view" "cats cats cats cats";
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.64));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 34px -22px rgba(61, 45, 96, 0.55);
+}
+.home-screen .home-when-strip { grid-area: when; min-width: 0; }
+.home-screen .filter-reset { grid-area: reset; }
+.home-screen .radius-pill { grid-area: radius; }
+.home-screen .home-view-switcher { grid-area: view; justify-self: end; }
+.home-screen .home-category-strip { grid-area: cats; min-width: 0; }
+.filter-scroll { scroll-padding-inline: 12px; }
 .when-fade-end { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .when-fade-start { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .when-fade-both { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
-.home-screen .home-toolbar { display: flex; flex: none; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }
-.home-screen .home-category-strip { flex: 1 1 0; min-width: 0; overflow: hidden; }
-/* Phones: the right edge fades so it is clear the categories scroll; extra end padding lets the last chip clear the fade. */
-@media (max-width: 1023px) {
-  .home-screen .home-category-strip > div { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+
+/* Segmented controls (period, view): a tinted track with a white thumb that slides to the choice. */
+.seg-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 15px;
+  background: #ECE7F8;
+  box-shadow: inset 0 1px 2px rgba(61, 45, 96, 0.1);
 }
-.home-screen .home-toolbar [aria-label="Категорії подій"] { margin: 0; padding: 0 2px 0 0; gap: 4px; }
-.home-screen .home-toolbar [aria-label="Категорії подій"] button { height: 44px; min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 11px; line-height: 14px; white-space: nowrap; }
-.home-screen .home-toolbar .home-view-switcher { flex: 0 0 auto; margin: 0; padding: 0; }
-.home-screen .home-toolbar .home-view-switcher button { height: 44px; min-height: 44px; min-width: 44px; padding: 0 9px; font-size: 11px; line-height: 16px; }
+.seg-track-scroll { width: max-content; overflow-x: auto; }
+.seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 23, 28, 0.08), 0 6px 14px -6px rgba(72, 48, 160, 0.45);
+  transition: transform 0.28s cubic-bezier(0.22, 0.9, 0.3, 1), width 0.28s cubic-bezier(0.22, 0.9, 0.3, 1), opacity 0.2s;
+  pointer-events: none;
+}
+.seg-option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 11px;
+  color: #5F5B70;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.seg-option:hover { color: var(--color-brand-ink); }
+.seg-option[aria-pressed="true"] { color: var(--color-brand-accent); }
+.seg-option:focus-visible { outline: 2px solid var(--color-brand-accent); outline-offset: 1px; }
+.seg-option-icon { padding: 0 12px; }
+
+/* Radius: «where» next to «when»; the native select stays on top for the phone's own picker. */
+.radius-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px 0 11px;
+  border-radius: 15px;
+  background: #ECE7F8;
+  box-shadow: inset 0 1px 2px rgba(61, 45, 96, 0.1);
+  color: var(--color-brand-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.radius-pill:hover { background: #E4DDF6; }
+.radius-pill:focus-within { outline: 2px solid var(--color-brand-accent); outline-offset: 1px; }
+.radius-pill select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+
+.filter-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: var(--color-brand-ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background 0.2s, color 0.2s;
+}
+.filter-reset:hover { background: #F2EFFA; color: var(--color-brand-ink); }
+.filter-reset:focus-visible { outline: 2px solid var(--color-brand-accent); outline-offset: 1px; }
+
+/* Category pills: the icon carries the category's own colour; the chosen one turns brand violet. */
+.cat-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 14px 0 6px;
+  border: 1px solid #E6E1F2;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3B3848;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.cat-pill-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 12%, white);
+  color: var(--tint);
+  transition: background 0.2s, color 0.2s;
+}
+.cat-pill:hover { border-color: color-mix(in srgb, var(--tint) 32%, white); background: #fff; }
+.cat-pill:focus-visible { outline: 2px solid var(--color-brand-accent); outline-offset: 2px; }
+.cat-pill[aria-pressed="true"] {
+  border-color: transparent;
+  background: linear-gradient(135deg, #6846FF 0%, #8B5CF6 100%);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(104, 70, 255, 0.95);
+}
+.cat-pill[aria-pressed="true"] .cat-pill-icon { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .cat-pill { gap: 6px; padding: 0 12px 0 5px; font-size: 12px; }
+  .cat-pill-icon { width: 28px; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb, .seg-option, .cat-pill, .cat-pill-icon, .radius-pill, .filter-reset { transition: none; }
+}
+
+/* Phones: the console loses its card so the feeds keep the screen; icons speak for the view switch. */
+@media (max-width: 639px) {
+  .home-screen .home-filter-console {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "when reset radius" "cats cats view";
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .seg-option { height: 36px; padding: 0 11px; font-size: 12px; }
+  .seg-option-icon { width: 40px; padding: 0; }
+  .seg-option-text, .filter-reset-text { display: none; }
+  .filter-reset { width: 36px; padding: 0; justify-content: center; background: rgba(255, 255, 255, 0.85); }
+  .radius-pill { padding: 0 10px; gap: 5px; }
+  .cat-pill { height: 40px; padding-right: 12px; font-size: 12px; background: rgba(255, 255, 255, 0.92); }
+  .cat-pill-icon { width: 28px; height: 28px; }
+}
+@media (max-width: 360px) {
+  .seg-option { padding: 0 9px; }
+}
 
 /* Compact Home only: keep shared cards and the desktop grid unchanged. */
 @media (max-width: 639px) {
   .home-screen .home-feeds-content { padding: 6px 8px; }
-  .home-screen .home-toolbar [aria-label="Категорії подій"] button { font-size: 10px; }
   .home-screen .home-feeds-grid { gap: 10px; }
   .home-screen .home-feed-section { display: flex; flex-direction: column; padding: 6px; border-radius: 18px; }
   .home-screen .home-feed-heading {

@@ -8,12 +8,9 @@ interface Props {
   title?: string
   searchQuery?: string
   onSearchChange?: (value: string) => void
-  radiusKm?: number
-  onRadiusChange?: (value: number) => void
-  radiusOptions?: { value: number; label: string }[]
 }
 
-export default function TopBar({ title, searchQuery = '', onSearchChange, radiusKm = 5, onRadiusChange, radiusOptions = [] }: Props) {
+export default function TopBar({ title, searchQuery = '', onSearchChange }: Props) {
   const { profile, supaUser, loading } = useAuth()
   const isGuest = !loading && !supaUser
 
@@ -25,26 +22,19 @@ export default function TopBar({ title, searchQuery = '', onSearchChange, radius
           <BrandLogo className="w-24 lg:hidden" />
         </div>
 
-        {title ? <div className="min-w-0 flex-1 text-sm font-bold text-brand-ink">{title}</div> : <div id="search" className="relative min-w-0">
-          <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-ink-muted" />
+        {title ? <div className="min-w-0 flex-1 text-sm font-bold text-brand-ink">{title}</div> : <div id="search" className="top-search relative col-span-2 min-w-0 sm:col-span-1 lg:max-w-[560px] lg:flex-1">
+          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-ink-muted" />
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => onSearchChange?.(event.target.value)}
-            placeholder="Пошук за назвою, категорією або місцем..."
-            className="h-9 w-full rounded-lg border border-[#eceaf1] bg-[#fafafd] pl-9 pr-3 text-xs text-brand-ink outline-none transition focus:border-brand-accent focus:bg-white focus:ring-2 focus:ring-brand-accent/10"
+            placeholder="Пошук події, місця або категорії"
+            aria-label="Пошук подій"
+            className="h-10 w-full rounded-xl border border-white/70 bg-white/85 pl-10 pr-3 text-[13px] font-medium text-brand-ink shadow-[inset_0_1px_2px_rgba(61,45,96,0.08)] outline-none transition placeholder:text-brand-ink-muted/80 focus:border-brand-accent focus:bg-white focus:ring-2 focus:ring-brand-accent/15"
           />
         </div>}
 
-        <div className="flex items-center gap-2">
-          {!title && <select
-            value={radiusKm}
-            onChange={(event) => onRadiusChange?.(Number(event.target.value))}
-            className="h-9 flex-1 rounded-lg border border-[#eceaf1] bg-[#fafafd] px-2.5 text-[11px] font-semibold text-brand-ink-soft outline-none transition hover:border-brand-border-strong focus:border-brand-accent sm:flex-none"
-            aria-label="Радіус пошуку"
-          >
-            {radiusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>}
+        <div className="hidden items-center gap-2 sm:flex lg:ml-auto">
           <button type="button" disabled title="Сповіщення з’являться незабаром" className="hidden h-9 w-9 cursor-not-allowed place-items-center rounded-xl text-brand-ink-muted opacity-55 sm:grid lg:h-11 lg:w-11" aria-label="Сповіщення — незабаром">
             <Icon name="bell" className="h-4.5 w-4.5" />
           </button>

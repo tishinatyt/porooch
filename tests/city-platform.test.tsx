@@ -153,25 +153,33 @@ async function reachEnd(type: string, width: number) {
   await act(async () => { element.dispatchEvent(new Event('scroll')); element.dispatchEvent(new Event('scroll')) })
 }
 
-test('afisha comes first, top category filters affect only afisha, and no duplicate create CTA remains', async () => {
+test('afisha comes first, one filter console narrows both feeds by category, and no duplicate create CTA remains', async () => {
   setMixedFixtures(); await mount()
   try {
     assert.deepEqual([...container.querySelectorAll('section[aria-labelledby]')].map(s => s.getAttribute('aria-labelledby')), ['public-feed-title', 'personal-feed-title'])
     assert.equal(container.querySelectorAll('[aria-label="Категорії подій"]').length, 1)
+    const console_ = container.querySelector('[aria-label="Фільтри подій"]')!
+    assert.ok(console_.querySelector('[role="group"][aria-label="Коли"]'), 'period lives in the console')
+    assert.ok(console_.querySelector('select[aria-label="Радіус пошуку"]'), 'radius lives next to the period, not in the header')
+    assert.equal(container.querySelector('header select'), null)
     const toolbar = container.querySelector('.home-toolbar')!
-    assert.ok(toolbar.querySelector('[aria-label="Категорії публічних подій"]'))
+    assert.ok(toolbar.querySelector('[aria-label="Категорії подій"]'))
     assert.ok(toolbar.querySelector('[aria-label="Режим перегляду подій"]'))
     assert.equal(container.querySelector('.home-city-summary'), null)
     assert.doesNotMatch(container.textContent!, /особисті та публічні події\. Приклади/)
     assert.equal(container.querySelector('#public-feed-title')?.textContent, 'Публічні події')
     assert.equal(container.querySelector('#personal-feed-title')?.textContent, 'Особисті події')
-    const filters = container.querySelector('[aria-label="Категорії публічних подій"]')!
+    const filters = container.querySelector('[aria-label="Категорії подій"]')!
     assert.ok(filters.compareDocumentPosition(rail('public')) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING)
-    const before = rail('personal').textContent
+    assert.equal(container.querySelector('[aria-label="Скинути фільтри"]'), null, 'nothing to reset yet')
     await click('Кіно')
     assert.match(rail('public').textContent!, /PUBLIC_FIXTURE_0/)
     assert.doesNotMatch(rail('public').textContent!, /PUBLIC_FIXTURE_1\b/)
-    assert.equal(rail('personal').textContent, before)
+    assert.match(rail('personal').textContent!, /PERSONAL_FIXTURE_0/)
+    assert.doesNotMatch(rail('personal').textContent!, /PERSONAL_FIXTURE_1\b/, 'meetups follow the same category')
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="Скинути фільтри"]')!.click() })
+    assert.match(rail('personal').textContent!, /PERSONAL_FIXTURE_1\b/)
+    assert.equal(container.querySelector('[aria-label="Скинути фільтри"]'), null)
     assert.equal(container.querySelectorAll('a[href^="/create"]').length, 0)
     assert.equal(container.querySelector('.organizer-banner'), null)
   } finally { resetFixtures(); await act(async () => root.unmount()) }
@@ -206,7 +214,7 @@ test('demo-disabled direct example link does not display a demo or request a fak
   } finally { showDemoEvents = true; await act(async () => root.unmount()) }
 })
 
-test('both rails load separate batches on horizontal and vertical end scroll; filters reset afisha paging', async () => {
+test('both rails load separate batches on horizontal and vertical end scroll; a category resets both rails', async () => {
   for (const width of [360, 1440]) {
     setMixedFixtures(); await mount()
     try {
@@ -220,7 +228,8 @@ test('both rails load separate batches on horizontal and vertical end scroll; fi
       assert.equal(rail('public').children.length, 20)
       await click('Кіно')
       assert.equal(rail('public').children.length, 10)
-      assert.equal(rail('personal').children.length, 20)
+      assert.equal(rail('personal').children.length, 10)
+      assert.ok([...rail('personal').children].every(card => /PERSONAL_FIXTURE_\d*[02468]\b/.test(card.textContent!)), 'only cinema meetups remain')
     } finally { resetFixtures(); await act(async () => root.unmount()) }
   }
 })
@@ -273,8 +282,8 @@ test('period chips narrow both feeds, survive in the address and offer a way bac
   await act(async () => { root.render(<MemoryRouter><DiscoveryCityProvider><Routes><Route path="/" element={<><HomeScreen /><Spy /></>} /></Routes></DiscoveryCityProvider></MemoryRouter>) })
   try {
     const bar = container.querySelector('[role="group"][aria-label="Коли"]')!
-    assert.ok(bar.compareDocumentPosition(container.querySelector('.home-toolbar')!) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'period row sits above categories')
-    assert.equal(bar.querySelector('[aria-pressed="true"]')?.textContent, 'Усі')
+    assert.ok(bar.compareDocumentPosition(container.querySelector('[aria-label="Категорії подій"]')!) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'period row sits above categories')
+    assert.equal(bar.querySelector('[aria-pressed="true"]')?.textContent, 'Будь-коли')
     assert.match(container.textContent!, /PERSONAL_LATER/)
     await click('Завтра')
     assert.equal(location, '?when=tomorrow')

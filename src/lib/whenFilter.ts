@@ -8,7 +8,7 @@ export type WhenFilter = { key: WhenKey; date?: string }
 export const WHEN_ALL: WhenFilter = { key: 'all' }
 
 export const WHEN_OPTIONS: { key: Exclude<WhenKey, 'date'>; label: string; empty: string }[] = [
-  { key: 'all', label: 'Усі', empty: '' },
+  { key: 'all', label: 'Будь-коли', empty: '' },
   { key: 'today', label: 'Сьогодні', empty: 'на сьогодні' },
   { key: 'tomorrow', label: 'Завтра', empty: 'на завтра' },
   { key: 'weekend', label: 'Вихідні', empty: 'на вихідні' },
