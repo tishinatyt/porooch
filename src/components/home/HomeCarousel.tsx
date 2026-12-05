@@ -53,14 +53,15 @@ export default function HomeCarousel({ id, label, children, className = '', show
     }
   }
 
-  // Phones stack the cards and the page scrolls, so the rail never reaches its own end:
-  // load the next batch when its last card comes near the bottom of the screen instead.
+  // Load the next batch once the last card comes into view. Phones stack the cards and the page
+  // scrolls, so the rail never reaches its own end; on desktop a short first page may not scroll
+  // at all. The rail clips the card, so it only counts as visible inside the rail.
   useEffect(() => {
     const element = scrollRef.current
     const last = element?.lastElementChild
     if (!element || !last || !onReachEnd || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver((entries) => {
-      if (window.innerWidth >= 640 || !entries.some(entry => entry.isIntersecting)) return
+      if (!entries.some(entry => entry.isIntersecting)) return
       const count = element.children.length
       if (requestedCountRef.current === count) return
       requestedCountRef.current = count
@@ -131,9 +132,10 @@ export default function HomeCarousel({ id, label, children, className = '', show
       {showScrollControls && canScrollRight && <div aria-hidden="true" data-scroll-hint="right" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-[var(--carousel-fade,#ECE9F4)] to-transparent lg:hidden" />}
       {showScrollControls && canScrollRight && <button type="button" onClick={() => scrollOneCardSideways(1)} aria-label={`Гортати ${label} далі`} className="carousel-hint-next absolute right-1.5 top-1/2 z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-white/95 text-brand-accent shadow-[0_6px_18px_rgba(62,44,105,0.22)] transition active:scale-95 lg:hidden"><Icon name="chevron" className="h-5 w-5" /></button>}
       {showScrollControls && canScrollLeft && <button type="button" onClick={() => scrollOneCardSideways(-1)} aria-label={`Гортати ${label} назад`} className="absolute left-1 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-white/80 text-brand-ink-soft shadow-[0_6px_18px_rgba(62,44,105,0.18)] transition active:scale-95 lg:hidden"><Icon name="chevron" className="h-5 w-5 rotate-180" /></button>}
-      {showScrollControls && <div className="pointer-events-none absolute right-2 top-1/2 z-10 hidden -translate-y-1/2 gap-1.5 lg:grid">
-        <button type="button" onClick={() => scrollOneCard(-1)} disabled={!canScrollUp} aria-label={`Прокрутити ${label} вгору`} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft opacity-70 shadow-sm transition hover:bg-white hover:opacity-100 disabled:pointer-events-none disabled:opacity-25"><Icon name="chevron" className="h-4 w-4 -rotate-90" /></button>
-        <button type="button" onClick={() => scrollOneCard(1)} disabled={!canScrollDown} aria-label={`Прокрутити ${label} вниз`} className="pointer-events-auto grid h-8 w-8 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft opacity-70 shadow-sm transition hover:bg-white hover:opacity-100 disabled:pointer-events-none disabled:opacity-25"><Icon name="chevron" className="h-4 w-4 rotate-90" /></button>
+      {/* Desktop: up/down sit in the feed's title row above the rail, clear of the cards. */}
+      {showScrollControls && (canScrollUp || canScrollDown) && <div className="absolute -top-[27px] right-1 z-10 hidden gap-1 lg:flex">
+        <button type="button" onClick={() => scrollOneCard(-1)} disabled={!canScrollUp} aria-label={`Прокрутити ${label} вгору`} className="grid h-6 w-6 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft shadow-sm transition hover:bg-white hover:text-brand-accent disabled:pointer-events-none disabled:opacity-35"><Icon name="chevron" className="h-3.5 w-3.5 -rotate-90" /></button>
+        <button type="button" onClick={() => scrollOneCard(1)} disabled={!canScrollDown} aria-label={`Прокрутити ${label} вниз`} className="grid h-6 w-6 place-items-center rounded-full border border-white/70 bg-white/75 text-brand-ink-soft shadow-sm transition hover:bg-white hover:text-brand-accent disabled:pointer-events-none disabled:opacity-35"><Icon name="chevron" className="h-3.5 w-3.5 rotate-90" /></button>
       </div>}
     </div>
   )

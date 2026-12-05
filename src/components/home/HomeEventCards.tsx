@@ -56,16 +56,16 @@ export function PersonalEventCard({ event, management = false, isOrganizer = fal
       <div className="home-card-organizer mb-2 flex items-center gap-2.5">
         {event.organizer ? <ProfileAvatar profile={{ id: event.organizer.id, name: event.organizer.name, age: event.organizer.age, avatar_url: event.organizer.avatar_url }} className="grid h-8 w-8 flex-shrink-0 place-items-center overflow-hidden rounded-full border border-white bg-brand-accent-soft text-xs font-extrabold text-brand-accent shadow-[0_2px_7px_rgba(62,44,105,0.13)]" /> : <div className="grid h-8 w-8 place-items-center rounded-full border border-white bg-brand-accent-soft text-xs font-extrabold text-brand-accent shadow-[0_2px_7px_rgba(62,44,105,0.13)]">О</div>}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-brand-ink sm:text-[15px]">{event.organizer?.name ?? 'Організатор'}{event.organizer?.age ? `, ${event.organizer.age}` : ''}</p>
-          <p className="mt-0.5 text-[10px] font-medium text-brand-ink-muted">{event.isDemo ? 'Приклад особистої зустрічі' : 'Запрошує на особисту зустріч'}</p>
+          <p className="home-card-organizer-name truncate text-sm font-bold text-brand-ink sm:text-[15px]">{event.organizer?.name ?? 'Організатор'}{event.organizer?.age ? `, ${event.organizer.age}` : ''}</p>
+          <p className="home-card-organizer-note mt-0.5 text-[10px] font-medium text-brand-ink-muted">{event.isDemo ? 'Приклад особистої зустрічі' : 'Запрошує на особисту зустріч'}</p>
         </div>
-        {event.video_path ? <div className="relative h-8 w-11 flex-none"><div className="absolute inset-x-0 -top-1.5 h-11"><VideoInvitePlayer compact fields={event} /></div></div> : <span className="rounded-full border border-violet-200 bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800">{eventFeedText.personal.badge}</span>}
+        {event.video_path ? <div className="relative h-8 w-11 flex-none"><div className="absolute inset-x-0 -top-1.5 h-11"><VideoInvitePlayer compact fields={event} /></div></div> : <span className="home-card-kind rounded-full border border-violet-200 bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800">{eventFeedText.personal.badge}</span>}
       </div>
 
       <button type="button" onClick={() => navigate(`/event/${event.eventId}`)} className="home-card-details block w-full text-left">
-        <h3 title={event.title} className="mb-2 line-clamp-2 text-[17px] font-extrabold leading-[1.16] tracking-[-0.025em] text-brand-ink sm:text-lg">{event.title}</h3>
+        <h3 title={event.title} className="home-card-title mb-2 line-clamp-2 text-[17px] font-extrabold leading-[1.16] tracking-[-0.025em] text-brand-ink sm:text-lg">{event.title}</h3>
         <p className="home-card-description hidden" title={event.description}>{event.description ?? ''}</p>
-        <div className="space-y-1"><MetaRow icon="clock">{formatDateTime(event.event_datetime)}</MetaRow><MetaRow icon="pin">{event.address_text || 'Місце не вказано'}{event.distance_km != null ? ` · ${event.distance_km.toFixed(1)} км` : ''}</MetaRow></div>
+        <div className="home-card-metas space-y-1"><MetaRow icon="clock">{formatDateTime(event.event_datetime)}</MetaRow><MetaRow icon="pin">{event.address_text || 'Місце не вказано'}{event.distance_km != null ? ` · ${event.distance_km.toFixed(1)} км` : ''}</MetaRow></div>
       </button>
 
       <div className="home-card-tags mt-2 flex flex-wrap gap-1">
@@ -109,14 +109,14 @@ export function PublicEventCard({ event, isNew = false, isOrganizer = false }: {
       <div className="home-card-demo-slot">{event.isDemo && <span className="home-card-demo mb-2 inline-block rounded-lg bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900">Тестова подія</span>}</div>
       <div className="flex min-w-0 gap-3 lg:gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex items-center gap-1.5">
+          <div className="home-card-kicker mb-1 flex items-center gap-1.5">
             <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${CATEGORY_CHIP[event.category] ?? CATEGORY_CHIP.other}`}>{CATEGORY_LABEL[event.category] ?? event.category}</span>
             {isNew && <span className="rounded-full bg-brand-accent px-2 py-0.5 text-[9px] font-extrabold text-white">НОВА</span>}
           </div>
           <button type="button" onClick={openEvent} className="home-card-details block w-full text-left">
-            <h3 title={event.title} className="line-clamp-2 text-[18px] font-extrabold leading-[1.16] tracking-[-0.025em] text-brand-ink sm:text-[19px]">{event.title}</h3>
+            <h3 title={event.title} className="home-card-title line-clamp-2 text-[18px] font-extrabold leading-[1.16] tracking-[-0.025em] text-brand-ink sm:text-[19px]">{event.title}</h3>
             <p className="home-card-description hidden" title={event.description}>{event.description ?? ''}</p>
-            <div className="mt-1.5 space-y-0.5"><MetaRow icon="clock">{formatDateTime(event.event_datetime)}</MetaRow><MetaRow icon="pin">{event.address_text || 'Місце не вказано'}{event.distance_km !== null ? ` · ${event.distance_km.toFixed(1)} км` : ''}</MetaRow></div>
+            <div className="home-card-metas mt-1.5 space-y-0.5"><MetaRow icon="clock">{formatDateTime(event.event_datetime)}</MetaRow><MetaRow icon="pin">{event.address_text || 'Місце не вказано'}{event.distance_km !== null ? ` · ${event.distance_km.toFixed(1)} км` : ''}</MetaRow></div>
           </button>
         </div>
         {event.video_path ? <div className="home-card-cover relative h-20 w-20 flex-none sm:h-24 sm:w-24 lg:h-[104px] lg:w-[104px] xl:h-[108px] xl:w-[108px]"><VideoInvitePlayer compact fields={event} /></div> : <button type="button" onClick={openEvent} aria-label={`Відкрити подію «${event.title}»`} className="home-card-cover relative h-20 w-20 flex-none overflow-hidden rounded-xl bg-brand-surface-muted text-left sm:h-24 sm:w-24 lg:h-[104px] lg:w-[104px] xl:h-[108px] xl:w-[108px]">

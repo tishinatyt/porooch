@@ -23,7 +23,7 @@ export default function ExternalEventCard({ event }: { event: PublicEventData })
         <span className="rounded-lg border bg-brand-accent-soft px-2 py-0.5 text-[10px] font-bold text-brand-accent">{eventCategoryLabel(event.category)}</span>
         <IngestedStatusBadge status={external.status} />
         <button type="button" onClick={open} className="home-card-details mt-1 block min-h-11 w-full text-left">
-          <h3 title={event.title} className="line-clamp-2 text-[18px] font-extrabold leading-[1.16] tracking-[-0.025em]">{event.title}</h3>
+          <h3 title={event.title} className="home-card-title line-clamp-2 text-[18px] font-extrabold leading-[1.16] tracking-[-0.025em]">{event.title}</h3>
           <p className="home-card-description hidden" title={event.description}>{event.description}</p>
           <p className="home-card-meta mt-1 text-[11px] text-brand-ink-muted">{formatIngestedCardDate(event.event_datetime)}{extraDates > 0 ? ` · ${moreDatesLabel(extraDates)}` : ''}</p>
           <p className="home-card-meta truncate text-[11px] text-brand-ink-muted" title={event.address_text}>{event.address_text}</p>
@@ -32,7 +32,7 @@ export default function ExternalEventCard({ event }: { event: PublicEventData })
       <button type="button" onClick={open} aria-label={`${t.details}: «${event.title}»`} className="home-card-cover h-20 w-20 flex-none overflow-hidden rounded-xl sm:h-24 sm:w-24 lg:h-[104px] lg:w-[104px] xl:h-[108px] xl:w-[108px]"><EventMedia category={event.category} coverUrl={event.cover_photo_url} alt="" compactFallback className="h-full w-full" /></button>
     </div>
     <div className="home-card-footer mt-1.5 flex items-center justify-between gap-2 border-t border-brand-border pt-1.5">
-      <div className="min-w-0"><p className="truncate text-[10px] font-bold" title={external.sourceName}>{t.source}: {external.sourceName}</p>{external.priceFrom != null && <p className="text-[10px]">{formatIngestedPrice(external.priceFrom, external.currency)}</p>}</div>
+      <p className="min-w-0 truncate text-[10px] text-brand-ink-muted" title={`${t.source}: ${external.sourceName}`}>{external.priceFrom != null && <><span className="text-[11px] font-extrabold text-brand-ink">{formatIngestedPrice(external.priceFrom, external.currency)}</span> · </>}{t.source}: <span className="font-bold">{external.sourceName}</span></p>
       <button type="button" onClick={open} aria-label={`${t.details}: «${event.title}»`} className="home-card-cta inline-flex min-h-11 flex-none items-center justify-center bg-brand-accent px-3 text-[10px] font-extrabold uppercase tracking-[0.02em] text-white transition hover:bg-brand-accent-hover">{t.details}</button>
     </div>
   </article>

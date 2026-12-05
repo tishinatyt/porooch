@@ -59,7 +59,7 @@ export function HomeInstallBanner() {
 
   if (installed || !visible) return null
   return <>
-    <aside className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-white px-4 py-3 shadow-sm sm:mx-6 lg:mx-0" aria-label="Встановлення застосунку">
+    <aside className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-white px-4 py-3 shadow-sm sm:mx-6 lg:fixed lg:bottom-5 lg:right-5 lg:z-40 lg:m-0 lg:w-[380px] lg:shadow-[0_18px_40px_-16px_rgba(61,45,96,0.45)]" aria-label="Встановлення застосунку">
       <p className="text-xs font-semibold text-brand-ink-soft">Poruch завжди поруч — встановіть застосунок</p>
       <button type="button" onClick={() => void install()} className="min-h-10 shrink-0 rounded-xl bg-brand-accent px-3 text-xs font-bold text-white">Встановити</button>
       <button type="button" onClick={() => setVisible(false)} aria-label="Закрити" className="grid h-9 w-8 shrink-0 place-items-center text-lg text-brand-ink-muted">×</button>

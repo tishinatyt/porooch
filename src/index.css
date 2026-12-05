@@ -409,9 +409,41 @@ body {
 }
 .cat-pill[aria-pressed="true"] .cat-pill-icon { background: rgba(255, 255, 255, 0.2); color: #fff; }
 
-@media (min-width: 1024px) and (max-width: 1439px) {
-  .cat-pill { gap: 6px; padding: 0 12px 0 5px; font-size: 12px; }
-  .cat-pill-icon { width: 28px; height: 28px; }
+/* Desktop: the console is two slim rows and the cards are tighter, so the feeds keep most of the screen. */
+@media (min-width: 1024px) {
+  .home-screen .home-filter-console { gap: 6px 8px; margin-bottom: 8px; padding: 5px; border-radius: 18px; }
+  .home-screen .home-filter-console .seg-track { padding: 3px; border-radius: 13px; }
+  .home-screen .home-filter-console .seg-thumb { top: 3px; bottom: 3px; border-radius: 10px; }
+  .home-screen .home-filter-console .seg-option { height: 30px; padding: 0 11px; border-radius: 10px; font-size: 12px; }
+  .home-screen .home-filter-console .radius-pill { height: 36px; padding: 0 10px 0 9px; border-radius: 13px; font-size: 12px; }
+  .home-screen .home-filter-console .filter-reset { height: 30px; }
+  .home-screen .home-filter-console .cat-pill { height: 34px; gap: 6px; padding: 0 12px 0 4px; font-size: 12px; }
+  .home-screen .home-filter-console .cat-pill-icon { width: 26px; height: 26px; }
+
+  .home-screen .home-event-card { position: relative; padding: 10px 12px; border-radius: 16px; }
+  /* «Тестова подія» becomes a corner sticker instead of a line of its own. */
+  .home-screen .home-card-demo { position: absolute; top: 7px; right: 7px; z-index: 3; margin: 0; padding: 2px 6px; border-radius: 6px; font-size: 9px; box-shadow: 0 1px 4px rgba(120, 80, 0, 0.18); }
+  .home-screen .home-card-title { font-size: 15.5px; line-height: 1.22; }
+  .home-screen .home-card-cover { width: 88px; height: 88px; }
+  .home-screen .home-public-card .home-card-metas { margin-top: 5px; }
+  .home-screen .home-card-meta { font-size: 11.5px; }
+  .home-screen .home-card-meta > span:first-child { width: 16px; height: 16px; border-radius: 5px; }
+  .home-screen .home-card-footer { margin-top: 8px; padding-top: 6px; }
+  .home-screen .home-card-avatars > div > * { width: 24px; height: 24px; min-width: 24px; }
+  /* Personal cards sit in the «Особисті події» column already: the badge and the «invites you» note repeat it. */
+  .home-screen .home-card-kind,
+  .home-screen .home-card-organizer-note { display: none; }
+  .home-screen .home-card-organizer { gap: 8px; margin-bottom: 6px; }
+  .home-screen .home-card-organizer > :first-child { width: 26px; height: 26px; }
+  .home-screen .home-card-organizer-name { font-size: 13px; }
+  .home-screen .home-personal-card .home-card-title { margin-bottom: 5px; }
+  .home-screen .home-card-tags { margin-top: 7px; }
+  .home-screen .home-personal-card:has(.home-card-demo) .home-card-organizer { padding-right: 76px; }
+}
+/* Narrow desktops: the view switch keeps only its icons so the whole period strip stays visible. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .home-screen .home-view-switcher .seg-option-text { display: none; }
+  .home-screen .home-view-switcher .seg-option-icon { width: 38px; padding: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
