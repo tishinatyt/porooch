@@ -35,7 +35,11 @@ export function request(url, { signal } = {}) {
     req.on('close', () => clearTimeout(deadline))
   })
 }
-export function createCrawler({ transport = request, now = Date.now, sleep = delay } = {}) {
+// A source site that briefly answers 502/503/504 or drops the connection gets two more tries
+// before the source counts as failed; waits stay well inside the 45 s per-source budget.
+const RETRY_STATUSES = new Set([502, 503, 504])
+const RETRY_ERRORS = new Set(['ECONNRESET', 'EAI_AGAIN'])
+export function createCrawler({ transport = request, now = Date.now, sleep = delay, retryWaits = [4000, 10000] } = {}) {
   const cache = new Map(); let last = -Infinity, delay = 2000, queue = Promise.resolve()
   async function spaced(url, signal) {
     signal?.throwIfAborted()
@@ -43,6 +47,15 @@ export function createCrawler({ transport = request, now = Date.now, sleep = del
     signal?.throwIfAborted()
     last = now()
     try { return await transport(url, { signal }) } finally { last = now() }
+  }
+  async function page(url, signal) {
+    for (let attempt = 0; ; attempt++) {
+      let response
+      try { response = await spaced(url, signal) }
+      catch (error) { if (!RETRY_ERRORS.has(error?.code) || attempt >= retryWaits.length) throw error }
+      if (response && (!RETRY_STATUSES.has(response.status) || attempt >= retryWaits.length)) return response
+      await sleep(retryWaits[attempt], signal)
+    }
   }
   async function rules(origin, signal) {
     if (cache.has(origin)) return cache.get(origin)
@@ -65,7 +78,7 @@ export function createCrawler({ transport = request, now = Date.now, sleep = del
       const policy = await rules(target.origin, signal)
       if (!policy.allowed(current)) return { allowed: false, url: current, text: '', reason: 'robots_disallow' }
       if (!fetchPage) return { allowed: true, url: current }
-      const response = await spaced(current, signal)
+      const response = await page(current, signal)
       if (response.status >= 300 && response.status < 400 && response.location) { current = new URL(response.location, current).href; continue }
       if (response.status !== 200) throw new Error(`http_${response.status}`)
       return { allowed: true, url: current, text: response.text }

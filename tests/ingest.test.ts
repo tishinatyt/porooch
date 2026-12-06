@@ -84,6 +84,24 @@ test('crawler never fetches disallowed pages, spaces all requests, and checks re
   assert.ok(!requests.some(request => new URL(request.url).pathname === '/private'))
   assert.equal(USER_AGENT, 'PoruchBot (+https://poruch.fun)')
 })
+test('a page that briefly answers 502 or drops the connection is retried, a lasting 502 still fails the source', async () => {
+  let clock = 0; const waits: number[] = []; let pageCalls = 0
+  const flaky = (failures: Array<number | string>) => createCrawler({ now: () => clock, sleep: async (ms: number) => { clock += ms; waits.push(ms) }, transport: async (url: string) => {
+    if (url.endsWith('/robots.txt')) return { status: 404, text: '' }
+    const next = failures[pageCalls++]
+    if (typeof next === 'string') throw Object.assign(new Error('socket hang up'), { code: next })
+    return next ? { status: next, text: '' } : { status: 200, text: fixture }
+  } })
+  assert.equal((await flaky([502, 'ECONNRESET']).get(source.url)).allowed, true)
+  assert.equal(pageCalls, 3)
+  assert.ok(waits.includes(4000) && waits.includes(10000), 'backs off between tries')
+  pageCalls = 0
+  await assert.rejects(flaky([502, 503, 502]).get(source.url), /http_502/)
+  assert.equal(pageCalls, 3, 'gives up after two retries')
+  pageCalls = 0
+  await assert.rejects(flaky([404]).get(source.url), /http_404/)
+  assert.equal(pageCalls, 1, 'a missing page is not retried')
+})
 test('robots 503 fails closed, 404 allows; private and mapped addresses are rejected', async () => {
   const denied = createCrawler({ transport: async () => ({ status: 503, text: '' }) })
   await assert.rejects(denied.get(source.url), /robots_unavailable/)
