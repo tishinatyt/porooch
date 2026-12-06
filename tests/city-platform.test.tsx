@@ -252,7 +252,10 @@ test('both rails load separate batches on horizontal and vertical end scroll; a 
 test('global and personal empty states work independently without adding create links', async () => {
   setMixedFixtures(); await mount()
   try {
+    assert.equal(container.querySelector('input[type="search"]'), null, 'search stays behind the magnifier until asked for')
+    await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-label="Пошук подій"]')!.click() })
     const search = container.querySelector<HTMLInputElement>('input[type="search"]')!
+    assert.equal(dom.window.document.activeElement, search, 'the opened field takes focus')
     async function find(value: string) {
       await act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!.call(search, value); search.dispatchEvent(new Event('input', { bubbles: true })) })
     }
@@ -266,6 +269,10 @@ test('global and personal empty states work independently without adding create 
     assert.match(container.textContent!, /Поки немає особистих подій/)
     assert.match(container.textContent!, /Поки немає публічних подій/)
     assert.equal(container.querySelectorAll('a[href^="/create"]').length, 0)
+    const cancel = [...container.querySelectorAll('button')].find(button => button.textContent === 'Скасувати')!
+    await act(async () => { cancel.click() })
+    assert.equal(container.querySelector('input[type="search"]'), null, 'cancel closes the field')
+    assert.ok(rail('public') && rail('personal'), 'cancel clears the query and both feeds come back')
   } finally { resetFixtures(); await act(async () => root.unmount()) }
 })
 

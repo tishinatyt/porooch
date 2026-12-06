@@ -8,6 +8,9 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDiscoveryCity } from '@/contexts/DiscoveryCityContext'
 import TopBar from '@/components/TopBar'
+import DiscoveryCityPicker from '@/components/DiscoveryCityPicker'
+import { ConsoleSearch } from '@/components/home/EventSearch'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { PersonalEventCard, PublicEventCard } from '@/components/home/HomeEventCards'
 import { CategoryChips, FeedSwitch, RadiusPill, ResetFilters, ViewSwitch, type HomeFeedKind } from '@/components/home/HomeControls'
 import HomeCarousel from '@/components/home/HomeCarousel'
@@ -161,6 +164,7 @@ export default function HomeScreen() {
   const { pendingRequestCountByEvent } = useMyEventsContext()
 
   const [searchQuery, setSearchQuery] = useState('')
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [publicPage, setPublicPage] = useState(1)
   const [personalPage, setPersonalPage] = useState(1)
@@ -452,22 +456,29 @@ export default function HomeScreen() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  const radiusPill = <RadiusPill value={radiusKm} options={RADIUS_OPTIONS} onChange={setRadiusKm} />
+
   return (
     <>
       <title>{`Poruch — події та зустрічі: ${city.name}`}</title>
     <div className="home-screen relative isolate min-h-screen overflow-x-clip bg-home-bg pb-24 text-brand-ink lg:flex lg:overflow-hidden lg:h-screen lg:min-h-0 lg:flex-col lg:pb-0">
       <HomeBackgroundDecorations />
-      <TopBar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      {!isDesktop && <TopBar searchQuery={searchQuery} onSearchChange={setSearchQuery} />}
       {isGuest ? <GuestWelcome /> : <HomeInstallBanner />}
 
-      <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:pb-3 lg:pt-2.5 xl:px-4">
-        {/* Filters read left to right as a sentence: when → how far → what, then how to look at the result. */}
+      <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:pb-3 lg:pt-3 xl:px-4">
+        {/* Filters read left to right as a sentence: when → how far → what, then how to look at the result.
+            Desktop has no header: the city and the search move in here (where → when → what). */}
         <section className="home-filter-console home-toolbar" aria-label="Фільтри подій">
+          {isDesktop && <DiscoveryCityPicker variant="pill" />}
+          {isDesktop && radiusPill}
           <WhenFilterBar value={when} onChange={setWhen} />
           {filtersActive && <ResetFilters onReset={resetFilters} />}
-          <RadiusPill value={radiusKm} options={RADIUS_OPTIONS} onChange={setRadiusKm} />
+          {!isDesktop && radiusPill}
           <ViewSwitch value={viewMode} onChange={setViewMode} />
-          <CategoryChips items={TABS} selected={selectedCategory} onSelect={setSelectedCategory} />
+          {isDesktop
+            ? <div className="home-cats-row"><CategoryChips items={TABS} selected={selectedCategory} onSelect={setSelectedCategory} /><ConsoleSearch value={searchQuery} onChange={setSearchQuery} /></div>
+            : <CategoryChips items={TABS} selected={selectedCategory} onSelect={setSelectedCategory} />}
         </section>
         {externalFeed.error && <p className="mb-2 text-xs text-brand-ink-muted">{ingestText.externalError} <button type="button" className="min-h-11 px-2 underline" onClick={externalFeed.retry}>{ingestText.refresh}</button></p>}
         {loadingDiscovery && <p role="status" className="mb-2 text-xs text-brand-ink-muted">Оновлюємо події: {city.name}…</p>}
