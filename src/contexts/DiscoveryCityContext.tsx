@@ -33,3 +33,8 @@ export function useDiscoveryCity() {
   if (!value) throw new Error('DiscoveryCityProvider is required')
   return value
 }
+
+/** Same as useDiscoveryCity, but safe outside the provider (the sign-in landing can render without it). */
+export function useOptionalDiscoveryCity() {
+  return useContext(DiscoveryCityContext)
+}

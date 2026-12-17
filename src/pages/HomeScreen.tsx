@@ -24,6 +24,7 @@ import { HomeInstallBanner } from '@/components/PwaInstall'
 import WhenFilterBar from '@/components/home/WhenFilterBar'
 import { WHEN_ALL, filterByWhen, parseWhenParam, whenEmptyLabel, whenParamValue, type WhenFilter } from '@/lib/whenFilter'
 import { Link, useSearchParams } from 'react-router-dom'
+import { afishaWeekCount, eventsLabel } from '@/lib/afishaCompany'
 
 const DiscoveryMap = lazy(() => import('@/components/home/DiscoveryMap'))
 
@@ -117,14 +118,22 @@ function asPersonalEvent(event: PublicEventData): PersonalEventData {
 }
 
 /** First screen for someone without an account: what Poruch is, and one tap to join. The feed stays right below. */
-function GuestWelcome() {
+/** Live «pulse» of the afisha: how many events this week; one tap filters the feeds to this week. */
+function WeekPulse({ count, onPick, className = '' }: { count: number; onPick: () => void; className?: string }) {
+  return <button type="button" onClick={onPick} title="Показати події цього тижня" className={`home-week-pulse inline-flex min-h-8 items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 text-[11px] font-extrabold text-brand-ink-soft shadow-[0_2px_8px_rgba(48,35,72,0.06)] transition hover:border-brand-accent/40 hover:text-brand-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent ${className}`}>
+    <span aria-hidden="true" className="relative flex h-2 w-2 flex-none"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-50 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
+    <span className="whitespace-nowrap">{eventsLabel(count)} в афіші цього тижня</span>
+  </button>
+}
+
+function GuestWelcome({ cityName, weekCount }: { cityName: string; weekCount: number | null }) {
   const { signInWithGoogle } = useAuth()
   return <section aria-labelledby="guest-welcome-title" className="relative z-10 mx-4 mt-3 overflow-hidden rounded-[22px] bg-gradient-to-br from-brand-accent to-[#8b5cf6] px-4 py-3.5 text-white shadow-[0_18px_40px_-22px_rgba(104,70,255,0.9)] sm:mx-6 sm:px-5 sm:py-4 lg:mx-4 lg:mt-2.5 lg:py-2.5">
     <svg aria-hidden="true" viewBox="0 0 200 120" className="pointer-events-none absolute -right-6 -top-6 h-36 w-56 opacity-20"><circle cx="150" cy="40" r="46" fill="none" stroke="white" strokeWidth="2" strokeDasharray="5 8" /><circle cx="150" cy="40" r="18" fill="white" /></svg>
     <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <h2 id="guest-welcome-title" className="text-lg font-extrabold lg:text-base leading-tight tracking-[-0.02em]">Події та зустрічі поруч</h2>
-        <p className="mt-1 max-w-xl text-[13px] leading-5 text-white/85 sm:text-sm lg:mt-0.5 lg:text-[13px]">Афіша — нижче. Профіль за хвилину, щоб іти на зустрічі й писати в чати подій.</p>
+        <p className="mt-1 max-w-xl text-[13px] leading-5 text-white/85 sm:text-sm lg:mt-0.5 lg:text-[13px]">{weekCount ? <><span className="font-extrabold text-white">{cityName}: {eventsLabel(weekCount)} в афіші цього тижня.</span> </> : 'Афіша — нижче. '}Профіль за хвилину — і можна шукати компанію на будь-яку подію.</p>
       </div>
       <div className="flex flex-none gap-2">
         <Link to="/welcome" className="inline-flex h-10 items-center rounded-xl bg-white px-4 text-[13px] font-extrabold text-brand-accent transition hover:bg-white/90 sm:h-11 sm:text-sm lg:h-9 lg:text-[13px]">Створити профіль</Link>
@@ -415,6 +424,13 @@ export default function HomeScreen() {
     .map((event) => ({ ...event, pending_request_count: pendingRequestCountByEvent[event.id] ?? 0 }))
     .map(asPersonalEvent)
 
+  // The «this week» pulse counts what the week filter would show in the afisha: same city, category, search and radius.
+  const weekCount = externalFeed.loaded && !externalFeed.error
+    ? afishaWeekCount(externalFeed.all.map(event => ({ ...event, distance_km: city.centerAvailable === false ? null : distanceFrom(event, city.lat, city.lng) })).filter(event => event.distance_km === null || event.distance_km <= radiusKm))
+    : null
+  const showWeekPulse = Boolean(weekCount && when.key !== 'week' && viewMode === 'feed')
+  const pickWeek = () => setWhen({ key: 'week' })
+
   const externalEvents = byWhen(externalFeed.rows).map(event => ({ ...event, distance_km: city.centerAvailable === false ? null : distanceFrom(event, city.lat, city.lng) })).filter(event => event.distance_km === null || event.distance_km <= radiusKm)
 
   const realPublic = eligibleDiscovery
@@ -464,7 +480,8 @@ export default function HomeScreen() {
     <div className="home-screen relative isolate min-h-screen overflow-x-clip bg-home-bg pb-24 text-brand-ink lg:flex lg:overflow-hidden lg:h-screen lg:min-h-0 lg:flex-col lg:pb-0">
       <HomeBackgroundDecorations />
       {!isDesktop && <TopBar searchQuery={searchQuery} onSearchChange={setSearchQuery} />}
-      {isGuest ? <GuestWelcome /> : <HomeInstallBanner />}
+      {isGuest && <GuestWelcome cityName={city.name} weekCount={weekCount} />}
+      {(!isGuest || isDesktop) && <HomeInstallBanner />}
 
       <div className="home-feeds-content relative z-10 mx-auto flex w-full max-w-[1440px] flex-col px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:max-w-none lg:flex-1 lg:overflow-hidden lg:px-4 lg:pb-3 lg:pt-3 xl:px-4">
         {/* Filters read left to right as a sentence: when → how far → what, then how to look at the result.
@@ -490,7 +507,9 @@ export default function HomeScreen() {
             <div className="home-feed-heading mb-2 flex flex-none items-center gap-1.5 px-1 lg:mb-1.5">
               <h2 id="public-feed-title" className="whitespace-nowrap text-sm font-extrabold tracking-[-0.02em] text-brand-ink lg:text-[13px]">{eventFeedText.public.title}</h2>
               {!loadingDiscovery && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-white/70 bg-white/75 px-1.5 text-[10px] font-bold tabular-nums text-brand-ink-muted" aria-label={`${filteredPublic.length} подій у стрічці «${eventFeedText.public.title}»`}>{filteredPublic.length}</span>}
+              {showWeekPulse && <WeekPulse count={weekCount!} onPick={pickWeek} className="ml-auto min-h-6 px-2.5 text-[10px] lg:mr-[58px]" />}
             </div>
+            {showWeekPulse && <div className="mb-2 sm:hidden"><WeekPulse count={weekCount!} onPick={pickWeek} /></div>}
             {loadingDiscovery && shownPublic.length === 0 && <HomeCarousel id="public-events-loading" label={eventFeedText.public.loading} className="lg:space-y-2">{[1, 2, 3, 4].map((item) => <div role="listitem" key={item} className="h-72 w-[88%] flex-none snap-start animate-pulse rounded-2xl border border-brand-border bg-white min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:h-36 lg:w-auto" />)}</HomeCarousel>}
             {!loadingDiscovery && shownPublic.length === 0 && <div className="rounded-2xl border border-dashed border-brand-border-strong bg-white px-4 py-6 text-center lg:flex-1"><p className="text-sm font-bold text-brand-ink">{discoveryError ? 'Не вдалося завантажити події.' : when.key !== 'all' ? `Поки нічого ${whenEmptyLabel(when)}` : eventFeedText.public.empty}</p>{!discoveryError && when.key !== 'all' && <WhenReset onReset={() => setWhen(WHEN_ALL)} />}{!discoveryError && when.key === 'all' && filtersActive && <FiltersReset onReset={resetFilters} />}</div>}
             {shownPublic.length > 0 && <HomeCarousel key={`${city.id}:${selectedCategory}:${radiusKm}:${searchQuery}:${whenKey}`} resetKey={loadedCityId === city.id ? 'loaded' : 'pending'} id="public-events-carousel" label={eventFeedText.public.title} showScrollControls onReachEnd={hasMorePublic ? () => setPublicPage(page => page + 1) : undefined} className="gap-3.5 lg:space-y-2">{shownPublic.map((event) => <div role="listitem" key={event.id} className="w-[88%] flex-none snap-start [scroll-snap-stop:always] min-[420px]:w-[86%] sm:w-[46%] md:w-[44%] lg:w-auto"><PublicEventCard event={event} isNew={event.id === newEventId} isOrganizer={Boolean(supaUser?.id && (event.organizer_id ?? event.organizer?.id) === supaUser.id)} /></div>)}</HomeCarousel>}

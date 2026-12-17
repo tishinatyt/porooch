@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getPwaInstallState, runInstallPrompt, subscribePwaInstallState } from '@/lib/pwaInstallPrompt'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import InstallQr from '@/components/InstallQr'
 
 const installLabel = 'Встановити застосунок'
 const iosHelp = 'Натисніть Поділитися → На екран «Додому»'
@@ -43,23 +45,43 @@ export function PwaInstallButton() {
   </>
 }
 
+/** Opened from the QR code (`?install=1`): show the install offer again, even if it was dismissed before. */
+function cameFromInstallQr() {
+  try { return new URLSearchParams(window.location.search).get('install') === '1' } catch { return false }
+}
+
 export function HomeInstallBanner() {
   const { installed } = usePwaInstallState()
   const { help, setHelp, install } = useInstallAction()
   const [visible, setVisible] = useState(false)
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
 
   useEffect(() => {
     if (installed) return
+    const fromQr = cameFromInstallQr()
     try {
-      if (localStorage.getItem('poruch:pwa-install-banner-shown')) return
+      if (!fromQr && localStorage.getItem('poruch:pwa-install-banner-shown')) return
       localStorage.setItem('poruch:pwa-install-banner-shown', '1')
     } catch { /* The banner still works if storage is unavailable. */ }
     setVisible(true)
   }, [installed])
 
   if (installed || !visible) return null
+  // On a computer the phone is the device people want Poruch on: scan, and the phone opens it with this offer.
+  if (isDesktop) return <>
+    <aside className="fixed bottom-5 right-5 z-40 flex w-[400px] items-center gap-4 rounded-2xl border border-brand-border bg-white p-3.5 pr-10 shadow-[0_18px_40px_-16px_rgba(61,45,96,0.45)]" aria-label="Встановлення застосунку">
+      <InstallQr className="h-[104px] w-[104px] flex-none" />
+      <div className="min-w-0">
+        <p className="text-sm font-extrabold text-brand-ink">Poruch на телефоні</p>
+        <p className="mt-1 text-xs leading-5 text-brand-ink-muted">Наведіть камеру на код — Poruch відкриється з кнопкою «Встановити».</p>
+        <button type="button" onClick={() => void install()} className="mt-1.5 min-h-8 text-xs font-bold text-brand-accent underline-offset-2 hover:underline">Встановити на цей комп’ютер</button>
+      </div>
+      <button type="button" onClick={() => setVisible(false)} aria-label="Закрити" className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full text-lg text-brand-ink-muted hover:bg-brand-surface-muted">×</button>
+    </aside>
+    {help && <InstallHelp type={help} onClose={() => setHelp(null)} />}
+  </>
   return <>
-    <aside className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-white px-4 py-3 shadow-sm sm:mx-6 lg:fixed lg:bottom-5 lg:right-5 lg:z-40 lg:m-0 lg:w-[380px] lg:shadow-[0_18px_40px_-16px_rgba(61,45,96,0.45)]" aria-label="Встановлення застосунку">
+    <aside className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-2xl border border-brand-border bg-white px-4 py-3 shadow-sm sm:mx-6" aria-label="Встановлення застосунку">
       <p className="text-xs font-semibold text-brand-ink-soft">Poruch завжди поруч — встановіть застосунок</p>
       <button type="button" onClick={() => void install()} className="min-h-10 shrink-0 rounded-xl bg-brand-accent px-3 text-xs font-bold text-white">Встановити</button>
       <button type="button" onClick={() => setVisible(false)} aria-label="Закрити" className="grid h-9 w-8 shrink-0 place-items-center text-lg text-brand-ink-muted">×</button>

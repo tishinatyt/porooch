@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { InterestChips } from '@/components/profile/ProfileComponents'
+import { useAuth } from '@/contexts/AuthContext'
+import { plural, sharedInterests } from '@/lib/afishaCompany'
 
 export interface ProfilePreviewData {
   id: string
@@ -25,6 +27,7 @@ const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89
 
 export function ProfilePreviewProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
+  const { profile: me, supaUser } = useAuth()
   const [profile, setProfile] = useState<ProfilePreviewData | null>(null)
   const [loading, setLoading] = useState(false)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -85,7 +88,16 @@ export function ProfilePreviewProvider({ children }: { children: ReactNode }) {
               </div>
             </div>
             {profile.bio && <p className="mt-4 line-clamp-3 text-sm leading-6 text-brand-ink-soft">{profile.bio}</p>}
-            {profile.interests?.length ? <div className="mt-4"><InterestChips selected={profile.interests.slice(0, 4)} /></div> : null}
+            {(() => {
+              // Як у «Друзів»: спершу те, що вас єднає, — з цього легко почати розмову.
+              const shared = profile.id !== supaUser?.id ? sharedInterests(me?.interests, profile.interests) : []
+              const rest = (profile.interests ?? []).filter(interest => !shared.includes(interest))
+              const shown = [...shared, ...rest].slice(0, Math.max(4, shared.length))
+              return <>
+                {shared.length > 0 && <p className="mt-4 flex items-center gap-2 text-xs font-bold text-brand-ink-soft"><span className="rounded-full bg-brand-accent px-2 py-0.5 text-[11px] font-extrabold text-white">{shared.length} {plural(shared.length, 'збіг', 'збіги', 'збігів')}</span>Спільні інтереси з вами</p>}
+                {shown.length ? <div className={shared.length ? 'mt-2' : 'mt-4'}><InterestChips selected={shown} /></div> : null}
+              </>
+            })()}
             {isUuid(profile.id) && <button type="button" onClick={() => { const id = profile.id; close(); navigate(`/profile/${id}`) }} className="mt-5 h-12 w-full rounded-xl bg-brand-accent px-4 text-sm font-extrabold text-white transition hover:bg-brand-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent">Переглянути профіль</button>}
           </section>
         </div>

@@ -40,5 +40,6 @@ export function useIngestedFeed(city: string, category: string, search: string, 
     return()=>{if(timer)clearTimeout(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
   },[snapshot,now])
   const limit=Number.isFinite(desired)?desired:grouped.length
-  return { rows: grouped.slice(0,limit), more: grouped.length>limit, error, retry: () => setRevision(v => v + 1) }
+  // `all` — уся афіша міста (для лічильника «цього тижня»), `rows` — стільки, скільки вже показано.
+  return { rows: grouped.slice(0,limit), all: grouped, loaded: snapshot.key === key, more: grouped.length>limit, error, retry: () => setRevision(v => v + 1) }
 }

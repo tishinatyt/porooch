@@ -4,6 +4,7 @@ import TopBar from '@/components/TopBar'
 import EventMedia from '@/components/EventMedia'
 import { Icon } from '@/components/icons'
 import { EventInfoRow } from '@/components/event-detail/EventDetailSections'
+import AfishaCompany from '@/components/event-detail/AfishaCompany'
 import EventSessionDates from '@/components/home/EventSessionDates'
 import IngestedStatusBadge from '@/components/admin/IngestedStatusBadge'
 import { eventCategoryLabel } from '@/components/home/eventLabels'
@@ -79,10 +80,7 @@ export default function ExternalEventDetail() {
             {venue && <EventInfoRow icon="pin" eyebrow="Місце" primary={venue} secondary={address} />}
           </div>
           {sessions.length > 1 && <section className="rounded-2xl border border-brand-border bg-white p-4 text-sm shadow-card"><h2 className="mb-1 text-sm font-extrabold">{t.sessionDates}</h2><EventSessionDates event={event} /></section>}
-          <section className="flex items-start gap-3 rounded-2xl border border-brand-border bg-[#faf9fd] p-4">
-            <div className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-brand-accent-soft text-brand-accent"><Icon name="message" className="h-4.5 w-4.5" /></div>
-            <div className="min-w-0"><p className="text-sm font-extrabold">{t.chatPromoTitle}</p><p className="mt-0.5 text-xs leading-5 text-brand-ink-muted">{t.chatPromoText}</p></div>
-          </section>
+          <AfishaCompany eventId={uuid} ended={ended} onOpenChat={openChat} />
           <p className="text-xs text-brand-ink-muted">{t.source}: <span className="font-bold text-brand-ink-soft">{external.sourceName}</span> · {t.ticketsOnSource}</p>
           {map && <div className="lg:hidden"><h2 className="mb-2.5 text-sm font-extrabold">Місце</h2>{map}</div>}
         </main>

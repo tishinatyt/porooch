@@ -1,0 +1,29 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { asExternalEvent, type IngestedRow } from '@/lib/ingestedEvents'
+import { groupEventSessions } from '@/lib/eventSessions'
+import { afishaWeekCount } from '@/lib/afishaCompany'
+import type { PublicEventData } from '@/components/home/types'
+
+/**
+ * Жива афіша для посадкової сторінки: найближчі події міста й скільки їх цього тижня.
+ * Помилка чи порожня афіша — просто null/[]: сторінка тоді показує ілюстративні приклади.
+ */
+export function useAfishaPulse(city: string) {
+  const [state, setState] = useState<{ city: string; events: PublicEventData[]; weekCount: number | null }>({ city: '', events: [], weekCount: null })
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await supabase.rpc('poruch_ingest_feed', { p_city: city, p_category: 'all', p_search: '', p_offset: 0, p_limit: 100 })
+        if (cancelled || result.error) return
+        const rows = (Array.isArray(result.data) ? result.data as IngestedRow[] : []).map(asExternalEvent).filter((row): row is PublicEventData => row !== null)
+        const now = Date.now()
+        const grouped = groupEventSessions(rows, now).sort((left, right) => Date.parse(left.event_datetime) - Date.parse(right.event_datetime))
+        setState({ city, events: grouped.slice(0, 10), weekCount: afishaWeekCount(grouped, now) })
+      } catch { /* без мережі чи в тестах — лишаються приклади */ }
+    })()
+    return () => { cancelled = true }
+  }, [city])
+  return state.city === city ? state : { city, events: [], weekCount: null }
+}

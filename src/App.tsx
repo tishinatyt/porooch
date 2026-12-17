@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { AdminProvider } from '@/contexts/AdminContext'
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { DiscoveryCityProvider } from '@/contexts/DiscoveryCityContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -36,6 +36,12 @@ function PageFallback() {
 
 // Routes with their own full-screen bottom CTA — BottomNav would cover them
 const HIDE_NAV_PATTERNS = [/^\/event\//]
+
+/** «Шукаю компанію» для гостя: цей шлях просить увійти, а після входу повертає до списку на сторінці події. */
+function AfishaCompanyRedirect() {
+  const { id } = useParams<{ id: string }>()
+  return <Navigate to={`/event/ingested/${id ?? ''}#company`} replace />
+}
 
 function RouteAnalytics() {
   const location = useLocation()
@@ -73,6 +79,7 @@ function AppLayout() {
           <Route path="/event/:id/chat" element={<EventChat />} />
           <Route path="/event/ingested/:id" element={<ExternalEventDetail />} />
           <Route path="/event/ingested/:id/chat" element={<ExternalEventChat />} />
+          <Route path="/event/ingested/:id/company" element={<AfishaCompanyRedirect />} />
           <Route path="/create" element={<CreateEvent />} />
           <Route path="/event/:eventId/edit" element={<CreateEvent />} />
           <Route path="/my-events" element={<MyEvents />} />
