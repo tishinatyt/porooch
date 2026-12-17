@@ -99,7 +99,7 @@ try {
   }
 
   // 1. Landing for guests: live phone, notices, weekly pulse, QR on desktop; both hero actions on the first screen.
-  for (const width of [390, 1440]) {
+  for (const width of [390, 1024, 1440]) {
     const context = await contextFor(width)
     const page = await context.newPage()
     await page.goto(`${base}/welcome`)
@@ -116,6 +116,7 @@ try {
     await page.locator('.lp-map-list a').first().waitFor()
     assert.ok(await page.locator('.lp-map-list a').count() >= 2)
     assert.equal(await page.locator('.lp-feature').count(), 6)
+    assert.match(await page.locator('#lp-map-title').textContent(), /Афіша на мапі/)
     await page.waitForTimeout(1200)
     await noOverflow(page, `landing-${width}`)
     await page.screenshot({ path: `${outDir}/landing-${width}-hero.png` })

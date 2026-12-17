@@ -52,11 +52,11 @@ function shortDay(time: number) {
 }
 
 /**
- * Карта тижня: справжні місця подій афіші навколо центру міста, кожне по черзі «світиться», поруч — список зі справжніми посиланнями.
- * Без координат хоча б двох місць блоку немає — вигадувати точки на мапі справжнього міста не будемо.
+ * Афіша на мапі: справжні місця найближчих подій навколо центру міста, кожне по черзі «світиться»,
+ * поруч — найближчі події зі справжніми посиланнями. Без координат хоча б двох місць блоку немає — вигадувати точки не будемо.
  */
-function WeekMap({ week, cityName, center, reduced }: { week: PublicEventData[]; cityName: string; center: { lat: number; lng: number }; reduced: boolean }) {
-  const events = useMemo(() => week.map(asPhoneEvent).sort((left, right) => left.startsAt - right.startsAt), [week])
+function AfishaMap({ upcoming, total, weekCount, cityName, center, reduced }: { upcoming: PublicEventData[]; total: number | null; weekCount: number | null; cityName: string; center: { lat: number; lng: number }; reduced: boolean }) {
+  const events = useMemo(() => upcoming.map(asPhoneEvent).filter(event => event.startsAt > Date.now() - 3 * 3600e3).sort((left, right) => left.startsAt - right.startsAt), [upcoming])
   const venues = useMemo(() => {
     const byKey = new Map<string, Venue>()
     for (const event of events) {
@@ -90,8 +90,8 @@ function WeekMap({ week, cityName, center, reduced }: { week: PublicEventData[];
 
   return <section className="lp-section lp-map" aria-labelledby="lp-map-title">
     <div className="lp-map-copy">
-      <h2 id="lp-map-title" className="lp-h2">Цього тижня поруч</h2>
-      <p className="lp-text">{cityName}: {eventsLabel(week.length)} в афіші до неділі. Обери — і подивись, хто вже шукає компанію.</p>
+      <h2 id="lp-map-title" className="lp-h2">Афіша на мапі міста</h2>
+      <p className="lp-text">{cityName}: {eventsLabel(total ?? events.length)} в афіші{weekCount ? `, з них ${weekCount} — цього тижня` : ''}. Обери — і подивись, хто вже шукає компанію.</p>
       <ul className="lp-map-list">
         {list.map(event => <li key={event.id}>
           <Link to={event.path ?? '/'} onMouseEnter={() => setHovered(venues.find(venue => venue.events.includes(event))?.key ?? null)} onMouseLeave={() => setHovered(null)}
@@ -104,7 +104,7 @@ function WeekMap({ week, cityName, center, reduced }: { week: PublicEventData[];
       </ul>
     </div>
     <div className="lp-map-board">
-      <svg viewBox="0 0 640 420" role="img" aria-label={`Місця подій цього тижня на мапі: ${cityName}`}>
+      <svg viewBox="0 0 640 420" role="img" aria-label={`Місця найближчих подій на мапі: ${cityName}`}>
         <defs>
           <radialGradient id="lp-map-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffffff" stopOpacity=".95" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" /></radialGradient>
         </defs>
@@ -160,7 +160,7 @@ const FEATURES: Feature[] = [
   </div> },
 ]
 
-export default function LandingSections({ cityName, cityCenter, week, onStart, reduced }: { cityName: string; cityCenter: { lat: number; lng: number }; week: PublicEventData[]; onStart: () => void; reduced: boolean }) {
+export default function LandingSections({ cityName, cityCenter, upcoming, total, weekCount, onStart, reduced }: { cityName: string; cityCenter: { lat: number; lng: number }; upcoming: PublicEventData[]; total: number | null; weekCount: number | null; onStart: () => void; reduced: boolean }) {
   return <>
     <section className="lp-section lp-company" aria-labelledby="lp-company-title">
       <div className="lp-company-copy">
@@ -175,7 +175,7 @@ export default function LandingSections({ cityName, cityCenter, week, onStart, r
       <CompanyTicket event={SAMPLE_EVENTS[0]} />
     </section>
 
-    <WeekMap week={week} cityName={cityName} center={cityCenter} reduced={reduced} />
+    <AfishaMap upcoming={upcoming} total={total} weekCount={weekCount} cityName={cityName} center={cityCenter} reduced={reduced} />
 
     <section className="lp-section lp-features" aria-labelledby="lp-features-title">
       <h2 id="lp-features-title" className="lp-h2">Усе, щоб зустріч відбулася</h2>

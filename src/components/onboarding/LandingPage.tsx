@@ -122,7 +122,7 @@ export default function LandingPage({ onStart, onGoogleSignIn, error }: { onStar
         </ul>
 
         <Suspense fallback={<div className="min-h-[60vh]" />}>
-          <LandingSections cityName={city.name} cityCenter={{ lat: city.lat, lng: city.lng }} week={pulse.week} onStart={onStart} reduced={reduced} />
+          <LandingSections cityName={city.name} cityCenter={{ lat: city.lat, lng: city.lng }} upcoming={pulse.events} total={pulse.total} weekCount={pulse.weekCount} onStart={onStart} reduced={reduced} />
         </Suspense>
 
         <footer className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-brand-ink-muted sm:px-6">

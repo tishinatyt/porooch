@@ -951,8 +951,8 @@ a.lp-next-item:hover { border-color: #6846ff80; }
   .lp-qr p { max-width: 210px; margin: 0; color: #66666f; font-size: 12.5px; line-height: 1.5; }
   .lp-qr p span { display: block; margin-bottom: 2px; color: #17171c; font-size: 14px; font-weight: 800; }
   .lp-hero-stage { min-height: 0; }
-  .lp-fan { height: 680px; transform: translateX(28px); }
-  .lp-phone { width: 300px; }
+  .lp-fan { height: 580px; }
+  .lp-phone { width: 250px; }
   .lp-notices { top: 1%; right: auto; left: -40px; width: 300px; }
   .lp-section { padding: 96px 24px; }
   .lp-company { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: center; gap: 64px; }
@@ -960,7 +960,7 @@ a.lp-next-item:hover { border-color: #6846ff80; }
   .lp-ticket-main { padding: 16px 16px 20px; }
   .lp-ticket-stub { border-top: 0; border-left: 2px dashed #e3dcf3; border-radius: 0 26px 26px 0; }
   .lp-meet { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 64px; }
-  .lp-strip { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); margin: -28px auto 0; }
+  .lp-strip { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); margin: -28px 24px 0; }
   .lp-strip li, .lp-strip li:nth-child(odd), .lp-strip li:nth-child(-n+2) { padding: 22px 26px; border-top: 0; border-left: 2px dashed #e6e0f2; }
   .lp-strip li:first-child { border-left: 0; }
   .lp-map { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: center; gap: 56px; }
@@ -971,6 +971,10 @@ a.lp-next-item:hover { border-color: #6846ff80; }
   .lp-final-qr { position: relative; z-index: 1; display: grid; justify-items: center; gap: 8px; padding: 14px 14px 12px; border-radius: 22px; background: #fff; color: #17171c; font-size: 12px; font-weight: 800; transform: rotate(2deg); }
 }
 @media (min-width: 1200px) { .lp-final, .lp-strip { margin-left: auto; margin-right: auto; } }
+@media (min-width: 1280px) {
+  .lp-phone { width: 300px; }
+  .lp-fan { height: 680px; transform: translateX(28px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-phone-track, .lp-live-dot::after, .lp-notice.is-new, .lp-ticket-people li.is-me, .lp-chat-msg, .lp-chat-typing i, .lp-ev-person.is-me .lp-ticket-badge, .lp-next-item, .lp-art-faces .is-plus, .lp-art-tg, .lp-pin-pulse { animation: none; }
   .lp-ev-choices span, .lp-pin circle { transition: none; }
