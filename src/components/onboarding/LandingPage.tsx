@@ -93,7 +93,7 @@ export default function LandingPage({ onStart, onGoogleSignIn, error }: { onStar
       <main className="relative">
         <section className="lp-hero landing-hero" aria-labelledby="landing-title">
           <div className="lp-hero-copy">
-            <h1 id="landing-title" className="lp-title">Хтось поруч уже йде туди&nbsp;ж, куди й&nbsp;ти.</h1>
+            <h1 id="landing-title" className="lp-title">Немає компанії&nbsp;— доєднуйся до&nbsp;наших.<span className="lp-title-sub">Створюй власні події та збирай друзів.</span></h1>
             <NextUp events={upcoming} reduced={reduced} />
             <p className="lp-lead">Афіша міста й зустрічі від людей поруч — в одній стрічці. Обирай подію, тисни «Шукаю компанію» — і йди разом зі своїми.</p>
             <div className="landing-hero-actions lp-actions">
