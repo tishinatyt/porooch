@@ -10,7 +10,7 @@ import IngestedStatusBadge from '@/components/admin/IngestedStatusBadge'
 import { eventCategoryLabel } from '@/components/home/eventLabels'
 import { useIngestedEvent } from '@/hooks/useIngestedEvent'
 import { ingestText as t } from '@/lib/ingestText'
-import { formatIngestedPrice, moreDatesLabel } from '@/lib/ingestedPresentation'
+import { formatIngestedPrice, isCancelledStatus, moreDatesLabel } from '@/lib/ingestedPresentation'
 import { effectiveEventEndMs } from '@/lib/eventEffectiveEnd'
 import type { PublicEventData } from '@/components/home/types'
 
@@ -80,7 +80,7 @@ export default function ExternalEventDetail() {
             {venue && <EventInfoRow icon="pin" eyebrow="Місце" primary={venue} secondary={address} />}
           </div>
           {sessions.length > 1 && <section className="rounded-2xl border border-brand-border bg-white p-4 text-sm shadow-card"><h2 className="mb-1 text-sm font-extrabold">{t.sessionDates}</h2><EventSessionDates event={event} /></section>}
-          <AfishaCompany eventId={uuid} ended={ended} onOpenChat={openChat} />
+          {!isCancelledStatus(external.status) && <AfishaCompany eventId={uuid} ended={ended} onOpenChat={openChat} />}
           <p className="text-xs text-brand-ink-muted">{t.source}: <span className="font-bold text-brand-ink-soft">{external.sourceName}</span> · {t.ticketsOnSource}</p>
           {map && <div className="lg:hidden"><h2 className="mb-2.5 text-sm font-extrabold">Місце</h2>{map}</div>}
         </main>

@@ -6,6 +6,11 @@ export function formatIngestedDate(value: string | null | undefined) {
   const parts = Object.fromEntries(formatter.formatToParts(new Date(value)).map(part => [part.type, part.value]))
   return `${parts.day}.${parts.month}.${parts.year}, ${parts.hour}:${parts.minute}`
 }
+/** Подію скасовано в джерелі (schema.org EventCancelled) — збирати компанію немає сенсу. */
+export function isCancelledStatus(value?: string | null) {
+  return (value ?? '').split(/[/#]/).pop() === 'EventCancelled'
+}
+
 export function ingestedStatusLabel(value?: string | null) {
   return ingestStatusLabels[(value ?? '').split(/[/#]/).pop() ?? ''] ?? null
 }

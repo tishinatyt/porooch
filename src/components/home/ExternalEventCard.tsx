@@ -2,7 +2,7 @@ import EventMedia from '@/components/EventMedia'
 import type { PublicEventData } from './types'
 import { eventCategoryLabel } from './eventLabels'
 import { ingestText as t } from '@/lib/ingestText'
-import { formatIngestedCardDate, formatIngestedPrice, moreDatesLabel } from '@/lib/ingestedPresentation'
+import { formatIngestedCardDate, formatIngestedPrice, isCancelledStatus, moreDatesLabel } from '@/lib/ingestedPresentation'
 import IngestedStatusBadge from '@/components/admin/IngestedStatusBadge'
 import { useNavigate } from 'react-router-dom'
 import { displayedSession, ingestedEventPath, ingestedUuid } from '@/lib/ingestedEventLink'
@@ -28,7 +28,7 @@ export default function ExternalEventCard({ event }: { event: PublicEventData })
   // якщо id некоректний — запасний шлях прямо на сторінку джерела.
   const open = () => { if (path) navigate(path, { state: { event } }); else window.open(external.url, '_blank', 'noopener,noreferrer') }
   const sessionId = ingestedUuid(displayedSession(event).id)
-  const company = useCompanyCount(sessionId)
+  const company = useCompanyCount(isCancelledStatus(external.status) ? null : sessionId)
   const openCompany = () => { if (path) navigate(`${path}#company`, { state: { event } }); else open() }
 
   return <article className="home-event-card home-public-card group h-full rounded-[18px] border border-[#d9d2e4] bg-white p-3 sm:p-3.5 lg:h-auto lg:p-3">
