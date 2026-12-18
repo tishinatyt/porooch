@@ -135,12 +135,20 @@ try {
     await context.close()
   }
 
-  // 2. Home as a guest: weekly pulse in the guest banner and above the afisha; company line on afisha cards.
+  // 2. A first-time guest at the root sees the landing; «Знайти подію» opens the afisha, which the root keeps showing after a reload.
+  //    Then the guest home: weekly pulse in the guest banner and above the afisha; company line on afisha cards.
   for (const width of [390, 1440]) {
     const context = await contextFor(width)
     const page = await context.newPage()
     await page.goto(base)
+    await page.locator('#landing-title').waitFor()
+    assert.equal(await page.locator('.home-card-company').count(), 0, 'no feed behind the landing')
+    await page.locator('.landing-hero-actions').getByText('Знайти подію', { exact: true }).click()
     await page.locator('.home-card-company').first().waitFor()
+    assert.equal(new URL(page.url()).pathname, '/')
+    await page.reload()
+    await page.locator('.home-card-company').first().waitFor()
+    assert.equal(await page.locator('#landing-title').count(), 0, 'the root opens the feed once the guest chose it')
     assert.match(await page.locator('#guest-welcome-title').locator('..').textContent(), /в афіші цього тижня/)
     assert.match(await page.locator('.home-card-company').first().textContent(), /3 шукають компанію, є зайвий квиток/)
     const pulse = page.locator('.home-week-pulse:visible').first()
@@ -176,6 +184,26 @@ try {
     await noOverflow(page, `event-member-${width}`)
     await page.locator('#company').screenshot({ path: `${outDir}/event-member-${width}-company.png` })
     await page.screenshot({ path: `${outDir}/event-member-${width}.png` })
+    await context.close()
+  }
+
+  // 3b. A signed-in member opening the root goes straight to the feed, never through the landing.
+  {
+    const context = await contextFor(390, true)
+    const page = await context.newPage()
+    await page.goto(base)
+    await page.locator('.home-card-company').first().waitFor()
+    assert.equal(await page.locator('#landing-title').count(), 0)
+    await context.close()
+  }
+
+  // 3c. The QR link from the landing opens the app itself on the phone, not the landing again.
+  {
+    const context = await contextFor(390)
+    const page = await context.newPage()
+    await page.goto(`${base}/?install=1`)
+    await page.locator('.home-card-company').first().waitFor()
+    assert.equal(await page.locator('#landing-title').count(), 0)
     await context.close()
   }
 

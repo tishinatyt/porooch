@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect } from 'react'
 import { AdminProvider } from '@/contexts/AdminContext'
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { DiscoveryCityProvider } from '@/contexts/DiscoveryCityContext'
-import { AuthProvider } from '@/contexts/AuthContext'
+import { AuthProvider, useAuth } from '@/contexts/AuthContext'
+import { markLandingSeen, showsGuestLanding, useLandingSeen } from '@/lib/landingSeen'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import BottomNav from '@/components/BottomNav'
 import HomeScreen from '@/pages/HomeScreen'
@@ -54,7 +55,17 @@ function RouteAnalytics() {
 }
 
 function AppLayout() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const { session, supaUser, profile, loading } = useAuth()
+  const landingSeen = useLandingSeen()
+  // Members with a finished profile go straight to the feed; a first-time visitor at the root gets the landing,
+  // shown through onboarding so «Почати» carries on into sign-up without leaving the page.
+  const memberReady = Boolean(session && (profile?.name?.trim().length ?? 0) >= 2 && profile?.avatar_url && profile.city?.trim() && supaUser?.user_metadata?.poruch_onboarding !== 'interests')
+  const gateRoot = showsGuestLanding(pathname, search, landingSeen) && !memberReady
+  useEffect(() => {
+    if (pathname !== '/' || landingSeen || loading) return
+    if (memberReady || new URLSearchParams(search).has('when')) markLandingSeen()
+  }, [pathname, search, landingSeen, loading, memberReady])
   const isCreateEvent = pathname === '/create'
   const hideNav = isCreateEvent || HIDE_NAV_PATTERNS.some((re) => re.test(pathname))
   const isEventDetail = /^\/event\/(ingested\/)?[^/]+\/?$/.test(pathname)
@@ -90,7 +101,7 @@ function AppLayout() {
       {!hideNav && <BottomNav />}
     </>
   )
-  return isPublicPath(pathname) ? shell : <ProtectedRoute>{shell}</ProtectedRoute>
+  return isPublicPath(pathname) && !gateRoot ? shell : <ProtectedRoute>{shell}</ProtectedRoute>
 }
 
 export default function App() {

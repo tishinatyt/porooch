@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { markLandingSeen } from '@/lib/landingSeen'
 import BrandLogo from '@/components/BrandLogo'
 import InstallQr from '@/components/InstallQr'
 import { useOptionalDiscoveryCity } from '@/contexts/DiscoveryCityContext'
@@ -78,6 +79,9 @@ export default function LandingPage({ onStart, onGoogleSignIn, error }: { onStar
   const feed = live.length >= 3 ? live.slice(0, 8) : SAMPLE_EVENTS
   const notices = useMemo(() => buildNotices(feed), [feed])
   const upcoming = useMemo(() => live.filter(event => event.startsAt > Date.now()).slice(0, 6), [live])
+  const navigate = useNavigate()
+  // «Знайти подію» opens the afisha itself, no sign-up needed; the root then shows the feed from now on.
+  const openAfisha = () => { markLandingSeen(); navigate('/'); window.scrollTo(0, 0) }
 
   return (
     <div className="landing-page lp relative min-h-[100dvh] overflow-x-clip text-brand-ink">
@@ -97,10 +101,10 @@ export default function LandingPage({ onStart, onGoogleSignIn, error }: { onStar
             <NextUp events={upcoming} reduced={reduced} />
             <p className="lp-lead">Афіша міста й зустрічі від людей поруч — в одній стрічці. Обирай подію, тисни «Шукаю компанію» — і йди разом зі своїми.</p>
             <div className="landing-hero-actions lp-actions">
-              <button type="button" onClick={onStart} className="landing-hero-action">Знайти подію</button>
+              <button type="button" onClick={openAfisha} className="landing-hero-action">Знайти подію</button>
               <Link to="/create" className="landing-hero-action">Створити подію</Link>
             </div>
-            {pulse.weekCount ? <Link to="/?when=week" className="lp-live"><span className="lp-live-dot" aria-hidden="true" />{city.name}: {eventsLabel(pulse.weekCount)} в афіші цього тижня</Link> : null}
+            {pulse.weekCount ? <Link to="/?when=week" onClick={markLandingSeen} className="lp-live"><span className="lp-live-dot" aria-hidden="true" />{city.name}: {eventsLabel(pulse.weekCount)} в афіші цього тижня</Link> : null}
             <p className="landing-hero-organizer lp-organizer">Створюй свої події та продавай на них квитки разом з Poruch.fun</p>
             <div className="lp-qr">
               <InstallQr className="h-[92px] w-[92px] flex-none" />
@@ -126,7 +130,7 @@ export default function LandingPage({ onStart, onGoogleSignIn, error }: { onStar
         </Suspense>
 
         <footer className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-brand-ink-muted sm:px-6">
-          <Link to="/" className="font-bold text-brand-accent">Подивитися афішу без реєстрації</Link>
+          <Link to="/" onClick={() => { markLandingSeen(); window.scrollTo(0, 0) }} className="font-bold text-brand-accent">Подивитися афішу без реєстрації</Link>
           <span><Link to="/privacy" className="underline-offset-2 hover:underline">Політика конфіденційності</Link> · <Link to="/terms" className="underline-offset-2 hover:underline">Умови користування</Link></span>
         </footer>
       </main>
