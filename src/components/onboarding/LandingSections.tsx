@@ -1,12 +1,13 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EventMedia from '@/components/EventMedia'
 import InstallQr from '@/components/InstallQr'
-import { Icon, type IconName } from '@/components/icons'
+import { Icon } from '@/components/icons'
 import { TICKET_OPTIONS, eventsLabel, type TicketStatus } from '@/lib/afishaCompany'
 import type { PublicEventData } from '@/components/home/types'
 import { useTicker } from './LandingPhones'
-import { SAMPLE_EVENTS, asPhoneEvent, kyivTime, landingImage, type PhoneEvent } from './landingData'
+import LandingHowTo from './LandingHowTo'
+import { SAMPLE_EVENTS, asPhoneEvent, kyivTime, type PhoneEvent } from './landingData'
 
 const DEMO_PEOPLE: { name: string; ticket: TicketStatus }[] = [
   { name: 'Олена', ticket: 'have' },
@@ -130,37 +131,9 @@ function AfishaMap({ upcoming, total, weekCount, cityName, center, reduced }: { 
   </section>
 }
 
-type Feature = { title: string; text: string; icon: IconName; tone: 'lav' | 'peach' | 'mint'; art: () => ReactNode }
-
-const FEATURES: Feature[] = [
-  { title: 'Шукаю компанію', text: 'Позначся на події з афіші — і побачиш, хто ще йде і в кого є зайвий квиток.', icon: 'users', tone: 'lav', art: () => <div className="lp-art-company">
-    <span className="lp-art-faces"><i>О</i><i>А</i><i>М</i><i className="is-plus">+2</i></span>
-    <span className="lp-art-badges"><span className="lp-ticket-badge is-have">з квитком</span><span className="lp-ticket-badge is-spare">+1 зайвий</span></span>
-  </div> },
-  { title: 'Чат у кожній події', text: 'Домовтеся, де зустрітися, ще до початку — без пошуку одне одного в месенджерах.', icon: 'message', tone: 'peach', art: () => <div className="lp-art-chat">
-    <span className="lp-art-bubble">Біля входу о 18:40?</span>
-    <span className="lp-art-bubble is-mine">Так, вже йду</span>
-    <span className="lp-chat-typing"><i /><i /><i /></span>
-  </div> },
-  { title: 'Нагадаємо вчасно', text: 'За добу й за 2 години до твоєї зустрічі — у Telegram, щойно підключиш його в профілі.', icon: 'bell', tone: 'mint', art: () => <div className="lp-art-remind">
-    <span className="lp-art-tg"><Icon name="bell" className="h-4 w-4" /></span>
-    <span className="lp-art-remind-card"><b>Через 2 години</b>Кава й знайомства в центрі, 19:00</span>
-  </div> },
-  { title: 'Спільні інтереси', text: 'У профілі одразу видно, що вас єднає. З цього легко почати розмову.', icon: 'sparkles', tone: 'lav', art: () => <div className="lp-art-match">
-    <span className="lp-match-count">3 збіги</span>
-    <span className="lp-match-chips"><i>Кава</i><i>Музика</i><i>Настільні ігри</i></span>
-  </div> },
-  { title: 'Хто долучиться — вирішуєш ти', text: 'Вільний вхід, за підтвердженням або приватна зустріч, яку бачать лише ті, кому ти надішлеш посилання.', icon: 'userCheck', tone: 'peach', art: () => <div className="lp-art-modes">
-    <span>Вільний вхід</span><span>За підтвердженням</span><span className="is-active">Лише за посиланням</span>
-  </div> },
-  { title: 'Афіша міста', text: 'Концерти, театр і стендап в одній стрічці із зустрічами від людей. Квиток купуєш в організатора.', icon: 'calendar', tone: 'mint', art: () => <div className="lp-art-afisha">
-    <span className="lp-art-stub"><b>Концерт</b>Сб, 18:00</span>
-    <span className="lp-art-stub"><b>Театр</b>Нд, 17:00</span>
-    <span className="lp-art-stub"><b>Стендап</b>Пт, 19:00</span>
-  </div> },
-]
-
 export default function LandingSections({ cityName, cityCenter, upcoming, total, weekCount, onStart, reduced }: { cityName: string; cityCenter: { lat: number; lng: number }; upcoming: PublicEventData[]; total: number | null; weekCount: number | null; onStart: () => void; reduced: boolean }) {
+  const live = upcoming.map(asPhoneEvent).filter(event => event.startsAt > Date.now() - 3 * 3600e3)
+  const feed = live.length >= 3 ? live : SAMPLE_EVENTS
   return <>
     <section className="lp-section lp-company" aria-labelledby="lp-company-title">
       <div className="lp-company-copy">
@@ -177,29 +150,7 @@ export default function LandingSections({ cityName, cityCenter, upcoming, total,
 
     <AfishaMap upcoming={upcoming} total={total} weekCount={weekCount} cityName={cityName} center={cityCenter} reduced={reduced} />
 
-    <section className="lp-section lp-features" aria-labelledby="lp-features-title">
-      <h2 id="lp-features-title" className="lp-h2">Усе, щоб зустріч відбулася</h2>
-      <ul className="lp-feature-grid">
-        {FEATURES.map(feature => <li key={feature.title} className={`lp-feature lp-tone-${feature.tone}`}>
-          <div className="lp-feature-art" aria-hidden="true">{feature.art()}</div>
-          <h3><Icon name={feature.icon} className="h-4.5 w-4.5" />{feature.title}</h3>
-          <p>{feature.text}</p>
-        </li>)}
-      </ul>
-    </section>
-
-    <section className="lp-section lp-meet" aria-labelledby="lp-meet-title">
-      <div className="lp-meet-photos" aria-hidden="true">
-        <figure className="lp-photo lp-photo-a"><img src={landingImage('poruch-coffee.jpg')} alt="" loading="lazy" /><figcaption>Кава о сьомій</figcaption></figure>
-        <figure className="lp-photo lp-photo-b"><img src={landingImage('poruch-walk.jpg')} alt="" loading="lazy" /><figcaption>Прогулянка містом</figcaption></figure>
-        <figure className="lp-photo lp-photo-c"><img src={landingImage('poruch-friends.jpg')} alt="" loading="lazy" /><figcaption>Настолки в п’ятницю</figcaption></figure>
-      </div>
-      <div className="lp-meet-copy">
-        <h2 id="lp-meet-title" className="lp-h2">А ще — зустрічі від людей поруч</h2>
-        <p className="lp-text">Кава о сьомій, прогулянка набережною, настолки в п’ятницю. Створи зустріч за хвилину або приєднуйся до чужої — з тими, хто поруч і тобі підходить.</p>
-        <button type="button" onClick={onStart} className="lp-ghost-cta">Знайти своїх<Icon name="chevron" className="h-4 w-4" /></button>
-      </div>
-    </section>
+    <LandingHowTo feed={feed} cityName={cityName} reduced={reduced} />
 
     <section className="lp-final" aria-labelledby="lp-final-title">
       <div className="lp-final-copy">

@@ -16,7 +16,7 @@ export function useTicker(ms: number, reduced: boolean) {
   return tick
 }
 
-function PhoneFrame({ className, children }: { className: string; children: ReactNode }) {
+export function PhoneFrame({ className, children }: { className: string; children: ReactNode }) {
   return <div className={`lp-phone ${className}`} aria-hidden="true">
     <div className="lp-phone-screen">
       <div className="lp-phone-status"><span>9:41</span><span className="lp-phone-island" /><span className="lp-phone-signal" /></div>
@@ -54,7 +54,7 @@ function FeedPhone({ events, cityName }: { events: PhoneEvent[]; cityName: strin
 const PEOPLE: { name: string; ticket: TicketStatus }[] = [{ name: 'Олена', ticket: 'have' }, { name: 'Андрій', ticket: 'not_yet' }, { name: 'Марта', ticket: 'spare' }]
 
 /** Лівий телефон: сторінка події зі списком «Шукаю компанію». Подія ілюстративна — люди в макеті вигадані. */
-function EventPhone({ event, tick }: { event: PhoneEvent; tick: number }) {
+export function EventPhone({ event, tick }: { event: PhoneEvent; tick: number }) {
   // Відповідь «Квиток уже є?» сама перемикається — видно, що це одна кнопка, а не анкета.
   const mine = TICKET_OPTIONS[tick % TICKET_OPTIONS.length].key
   return <PhoneFrame className="lp-phone-event-device">
@@ -86,7 +86,7 @@ const CHAT: { who: string; text: string; mine?: boolean }[] = [
 ]
 
 /** Правий телефон: чат події, повідомлення з’являються по одному і починаються знову. */
-function ChatPhone({ event, tick, reduced }: { event: PhoneEvent; tick: number; reduced: boolean }) {
+export function ChatPhone({ event, tick, reduced }: { event: PhoneEvent; tick: number; reduced: boolean }) {
   const cycle = CHAT.length + 3
   const shown = reduced ? CHAT.length : Math.min(CHAT.length, tick % cycle)
   const typing = !reduced && shown < CHAT.length
